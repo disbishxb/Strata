@@ -47,6 +47,10 @@ Strata 是一款免费、开源的 Android 文件管理器，面向高级用户�
 2. 如果已安装上游 Strata，请先卸载：本分支使用不同签名。卸载前请备份数据。
 3. 安装并打开。
 
+### legacy29 版本
+
+个别 Android 10 设备使用常规 release 版时无法读取公共目录，因此额外提供了 `legacy29`（targetSdk 29）构建。请先安装常规 release 版；只有在常规版无法读取公共目录时，再尝试 `legacy29`。文件名以 `-legacy29.apk` 结尾的是备用构建。
+
 ## 链接
 
 - [全部版本](https://github.com/disbishxb/Strata/releases)

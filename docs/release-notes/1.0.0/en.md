@@ -47,6 +47,10 @@ This community fork is based on upstream Strata 1.0.0 and adds the features belo
 2. If the upstream Strata build is installed, uninstall it first: this fork is signed with a different key. Back up your data before uninstalling.
 3. Install and open.
 
+### legacy29 build
+
+Some Android 10 devices cannot read public directories with the regular release build, so a separate `legacy29` build (targetSdk 29) is provided. Install the regular release first; only try `legacy29` if the regular build cannot read public directories. The files ending in `-legacy29.apk` are the fallback builds.
+
 ## Links
 
 - [All releases](https://github.com/disbishxb/Strata/releases)

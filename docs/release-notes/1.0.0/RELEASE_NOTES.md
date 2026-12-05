@@ -54,6 +54,10 @@ This community fork is based on upstream Strata 1.0.0 and adds the features belo
 2. If the upstream Strata build is installed, uninstall it first: this fork is signed with a different key. Back up your data before uninstalling.
 3. Install and open.
 
+### legacy29 build
+
+Some Android 10 devices cannot read public directories with the regular release build, so a separate `legacy29` build (targetSdk 29) is provided. Install the regular release first; only try `legacy29` if the regular build cannot read public directories. The files ending in `-legacy29.apk` are the fallback builds.
+
 ## Links
 
 - [All releases](https://github.com/disbishxb/Strata/releases)
@@ -114,6 +118,10 @@ Strata 是一款免费、开源的 Android 文件管理器，面向高级用户�
 1. 从 Releases 下载与设备 ABI 匹配的 APK。
 2. 如果已安装上游 Strata，请先卸载：本分支使用不同签名。卸载前请备份数据。
 3. 安装并打开。
+
+### legacy29 版本
+
+个别 Android 10 设备使用常规 release 版时无法读取公共目录，因此额外提供了 `legacy29`（targetSdk 29）构建。请先安装常规 release 版；只有在常规版无法读取公共目录时，再尝试 `legacy29`。文件名以 `-legacy29.apk` 结尾的是备用构建。
 
 ## 链接
 
@@ -176,6 +184,10 @@ Strata — бесплатный файловый менеджер для Android
 2. Если установлена исходная версия Strata, сначала удалите её: у этого форка другая подпись. Перед удалением сделайте резервную копию данных.
 3. Установите и откройте приложение.
 
+### Сборка legacy29
+
+Некоторые устройства на Android 10 не могут читать общие каталоги с обычной release-сборкой, поэтому для них предусмотрена отдельная сборка `legacy29` (targetSdk 29). Сначала установите обычную release-сборку; используйте `legacy29`, только если она не может читать общие каталоги. Файлы с суффиксом `-legacy29.apk` — резервные сборки.
+
 ## Ссылки
 
 - [Все релизы](https://github.com/disbishxb/Strata/releases)
@@ -237,6 +249,10 @@ Strata یک مدیر فایل رایگان و متن‌باز برای اندر�
 ۲. اگر نسخهٔ اصلی Strata نصب است، ابتدا آن را حذف نصب کنید: امضای این فورک متفاوت است. پیش از حذف نصب از داده‌ها پشتیبان بگیرید.
 ۳. نصب کنید و برنامه را باز کنید.
 
+### نسخهٔ legacy29
+
+برخی دستگاه‌های Android 10 با نسخهٔ معمولی release نمی‌توانند پوشه‌های عمومی را بخوانند؛ به همین دلیل یک ساخت جداگانهٔ `legacy29` (targetSdk 29) ارائه شده است. ابتدا نسخهٔ معمولی release را نصب کنید؛ فقط اگر نتوانست پوشه‌های عمومی را بخواند، `legacy29` را امتحان کنید. فایل‌هایی که به `-legacy29.apk` ختم می‌شوند، ساخت‌های جایگزین هستند.
+
 ## پیوندها
 
 - [همهٔ نسخه‌ها](https://github.com/disbishxb/Strata/releases)
@@ -297,6 +313,10 @@ Strata は無料・オープンソースの Android ファイルマネージャ�
 1. Releases から端末の ABI に合う APK をダウンロードします。
 2. 上流の Strata がインストールされている場合は先にアンインストールしてください。このフォークは署名が異なります。アンインストール前にデータをバックアップしてください。
 3. インストールして起動します。
+
+### legacy29 ビルド
+
+一部の Android 10 端末では、通常の release ビルドでパブリックディレクトリを読み取れないため、別途 `legacy29`（targetSdk 29）ビルドを用意しています。まず通常の release 版をインストールし、パブリックディレクトリを読み取れない場合にのみ `legacy29` を試してください。ファイル名が `-legacy29.apk` で終わるものが予備ビルドです。
 
 ## リンク
 
