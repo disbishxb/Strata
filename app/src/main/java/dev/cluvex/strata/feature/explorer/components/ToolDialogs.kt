@@ -216,6 +216,7 @@ fun CreateArchiveDialog(
                                 text = { Text(f.label.lowercase()) },
                                 onClick = {
                                     format = f
+                                    if (!f.supportsSplit) splitMode = "none"
                                     formatExpanded = false
                                 }
                             )
@@ -276,11 +277,18 @@ fun CreateArchiveDialog(
                 CheckRow(stringResource(R.string.explorer_encrypt_names), encryptNames && canEncryptNames, enabled = canEncryptNames) { encryptNames = it }
                 if (items.size > 1) CheckRow(stringResource(R.string.explorer_compress_each), each, enabled = !format.singleStream) { independent = it }
 
-                Text(stringResource(R.string.archive_split_mode), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    stringResource(R.string.archive_split_mode),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (format.supportsSplit) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = splitMode == "none", onClick = { splitMode = "none" }, label = { Text(stringResource(R.string.archive_split_none)) })
-                    FilterChip(selected = splitMode == "size", onClick = { splitMode = "size" }, label = { Text(stringResource(R.string.archive_split_by_size)) })
-                    FilterChip(selected = splitMode == "count", onClick = { splitMode = "count" }, label = { Text(stringResource(R.string.archive_split_by_count)) })
+                    FilterChip(selected = splitMode == "none", onClick = { splitMode = "none" }, label = { Text(stringResource(R.string.archive_split_none)) }, enabled = format.supportsSplit)
+                    FilterChip(selected = splitMode == "size", onClick = { splitMode = "size" }, label = { Text(stringResource(R.string.archive_split_by_size)) }, enabled = format.supportsSplit)
+                    FilterChip(selected = splitMode == "count", onClick = { splitMode = "count" }, label = { Text(stringResource(R.string.archive_split_by_count)) }, enabled = format.supportsSplit)
+                }
+                if (!format.supportsSplit) {
+                    Hint(stringResource(R.string.explorer_archive_no_split, format.label))
                 }
 
                 if (splitMode == "size") {
@@ -290,7 +298,8 @@ fun CreateArchiveDialog(
                             FilterChip(
                                 selected = splitSizeText == label,
                                 onClick = { splitSizeText = label },
-                                label = { Text(label) }
+                                label = { Text(label) },
+                                enabled = format.supportsSplit,
                             )
                         }
                     }
@@ -300,6 +309,7 @@ fun CreateArchiveDialog(
                         label = { Text(stringResource(R.string.archive_split_custom_size)) },
                         singleLine = true,
                         textStyle = ltrText(),
+                        enabled = format.supportsSplit,
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else if (splitMode == "count") {
@@ -309,6 +319,7 @@ fun CreateArchiveDialog(
                         label = { Text(stringResource(R.string.archive_split_count_hint)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        enabled = format.supportsSplit,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -343,7 +354,7 @@ fun CreateArchiveDialog(
                         level = level,
                         password = password.takeIf { it.isNotEmpty() && format.supportsPassword }?.toCharArray(),
                         encryptNames = encryptNames && canEncryptNames,
-                        splitSize = splitSize,
+                        splitSize = if (format.supportsSplit) splitSize else 0L,
                         context = ctx,
                     )
                     onConfirm(name.trim(), options, each)

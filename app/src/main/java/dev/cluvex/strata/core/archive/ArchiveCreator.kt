@@ -60,6 +60,9 @@ enum class ArchiveFormat(val label: String, val extension: String, val supportsP
     val singleStream: Boolean
         get() = this == GZIP || this == BZIP2 || this == LZ4 || this == ZSTD
 
+    val supportsSplit: Boolean
+        get() = !singleStream
+
     fun defaultName(item: FileItem): String {
         val dot = item.name.lastIndexOf('.')
         val base = if (!item.isDirectory && dot > 0) item.name.substring(0, dot) else item.name
@@ -158,7 +161,7 @@ object ArchiveCreator {
             throw e
         }
 
-        if (options.splitSize > 0 && dest.exists() && !dest.isDirectory) {
+        if (options.splitSize > 0 && options.format.supportsSplit && dest.exists() && !dest.isDirectory) {
             splitFile(dest, options.splitSize, to)
         }
         return work.size
