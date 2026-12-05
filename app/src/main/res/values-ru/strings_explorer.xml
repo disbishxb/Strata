@@ -164,6 +164,8 @@
     <string name="explorer_archive_no_encryption">Оставьте пустым, чтобы не шифровать</string>
     <string name="explorer_archive_zip_aes">AES-256 (открывается в 7-Zip, WinRAR…)</string>
     <string name="explorer_encrypt_names">Шифровать и имена файлов</string>
+    <string name="explorer_archive_single_stream">%1$s сжимает только один файл за раз; для папок выберите формат TAR.</string>
+    <string name="explorer_archive_single_stream_folder">%1$s не может сжимать папки. Выберите формат TAR.</string>
     <string name="explorer_compress_each">Сжать каждый файл/папку отдельно</string>
     <string name="explorer_compress">Сжать</string>
     <string name="explorer_encrypt_file">Зашифровать файл</string>

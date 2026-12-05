@@ -171,8 +171,10 @@ fun CreateArchiveDialog(
     var splitMode by remember { mutableStateOf("none") } // "none", "size", "count"
     var splitSizeText by remember { mutableStateOf("10M") }
     var splitCountText by remember { mutableStateOf("3") }
+    val each = independent || (format.singleStream && items.size > 1)
+    val singleStreamFolder = format.singleStream && items.any { it.isDirectory }
     val fileName = format.fileName(name)
-    val nameError = if (independent) null else FileOperations.validateName(fileName).takeIf { name.isNotBlank() }
+    val nameError = if (each) null else FileOperations.validateName(fileName).takeIf { name.isNotBlank() }
     val canEncryptNames = format == ArchiveFormat.SEVEN_Z && password.isNotEmpty()
 
     AlertDialog(
@@ -185,9 +187,9 @@ fun CreateArchiveDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.explorer_file_name)) },
                     singleLine = true,
-                    enabled = !independent,
+                    enabled = !each,
                     isError = nameError != null,
-                    supportingText = { Text(if (independent) stringResource(R.string.explorer_archive_each_named) else nameError ?: fileName) },
+                    supportingText = { Text(if (each) stringResource(R.string.explorer_archive_each_named) else nameError ?: fileName) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 var formatExpanded by remember { mutableStateOf(false) }
@@ -219,6 +221,13 @@ fun CreateArchiveDialog(
                             )
                         }
                     }
+                }
+
+                if (format.singleStream) {
+                    Hint(stringResource(R.string.explorer_archive_single_stream, format.label))
+                }
+                if (singleStreamFolder) {
+                    Hint(stringResource(R.string.explorer_archive_single_stream_folder, format.label), error = true)
                 }
 
                 var levelExpanded by remember { mutableStateOf(false) }
@@ -265,7 +274,7 @@ fun CreateArchiveDialog(
                     },
                 )
                 CheckRow(stringResource(R.string.explorer_encrypt_names), encryptNames && canEncryptNames, enabled = canEncryptNames) { encryptNames = it }
-                if (items.size > 1) CheckRow(stringResource(R.string.explorer_compress_each), independent) { independent = it }
+                if (items.size > 1) CheckRow(stringResource(R.string.explorer_compress_each), each, enabled = !format.singleStream) { independent = it }
 
                 Text(stringResource(R.string.archive_split_mode), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -337,9 +346,9 @@ fun CreateArchiveDialog(
                         splitSize = splitSize,
                         context = ctx,
                     )
-                    onConfirm(name.trim(), options, independent)
+                    onConfirm(name.trim(), options, each)
                 },
-                enabled = independent || (name.isNotBlank() && nameError == null),
+                enabled = !singleStreamFolder && (each || (name.isNotBlank() && nameError == null)),
             ) { Text(stringResource(R.string.explorer_compress)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },

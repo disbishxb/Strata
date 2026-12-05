@@ -143,6 +143,8 @@
     <string name="explorer_archive_no_encryption">空欄で暗号化なし</string>
     <string name="explorer_archive_zip_aes">AES-256 (7-Zip、WinRAR などで開けます)</string>
     <string name="explorer_encrypt_names">ファイル名も暗号化</string>
+    <string name="explorer_archive_single_stream">%1$s は一度に 1 ファイルだけ圧縮できます。フォルダーには TAR 形式を選んでください。</string>
+    <string name="explorer_archive_single_stream_folder">%1$s はフォルダーを圧縮できません。TAR 形式を選んでください。</string>
     <string name="explorer_compress_each">各ファイル/フォルダーを個別に圧縮</string>
     <string name="explorer_compress">圧縮</string>
     <string name="explorer_encrypt_file">ファイルを暗号化</string>

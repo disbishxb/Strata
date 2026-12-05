@@ -31,6 +31,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
 import org.apache.commons.compress.compressors.gzip.GzipParameters
+import org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorOutputStream
 import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
 import org.tukaani.xz.LZMA2Options
 import org.tukaani.xz.XZOutputStream
@@ -49,7 +50,15 @@ enum class ArchiveFormat(val label: String, val extension: String, val supportsP
     TAR_BZ2("TAR.BZ2", ".tar.bz2", supportsPassword = false, supportsLevel = true),
     TAR_XZ("TAR.XZ", ".tar.xz", supportsPassword = false, supportsLevel = true),
     TAR_ZST("TAR.ZST", ".tar.zst", supportsPassword = false, supportsLevel = true),
+    TAR_LZ4("TAR.LZ4", ".tar.lz4", supportsPassword = false, supportsLevel = false),
+    GZIP("GZIP", ".gz", supportsPassword = false, supportsLevel = true),
+    BZIP2("BZIP2", ".bz2", supportsPassword = false, supportsLevel = true),
+    LZ4("LZ4", ".lz4", supportsPassword = false, supportsLevel = false),
+    ZSTD("ZSTD", ".zst", supportsPassword = false, supportsLevel = true),
     ;
+
+    val singleStream: Boolean
+        get() = this == GZIP || this == BZIP2 || this == LZ4 || this == ZSTD
 
     fun defaultName(item: FileItem): String {
         val dot = item.name.lastIndexOf('.')
@@ -140,7 +149,9 @@ object ArchiveCreator {
             when (options.format) {
                 ArchiveFormat.ZIP -> if (options.encrypted) zipAes(work, dest, options, from, to) else zip(work, dest, options, from, to)
                 ArchiveFormat.SEVEN_Z -> sevenZ(work, dest, options, from, to)
-                                else -> tar(work, dest, options, from, to)
+                ArchiveFormat.TAR, ArchiveFormat.TAR_GZ, ArchiveFormat.TAR_BZ2,
+                ArchiveFormat.TAR_XZ, ArchiveFormat.TAR_ZST, ArchiveFormat.TAR_LZ4 -> tar(work, dest, options, from, to)
+                ArchiveFormat.GZIP, ArchiveFormat.BZIP2, ArchiveFormat.LZ4, ArchiveFormat.ZSTD -> singleStream(work, dest, options, from, to)
             }
         } catch (e: Throwable) {
             runCatching { FsUtil.deleteRecursively(dest, to) }
@@ -262,6 +273,7 @@ object ArchiveCreator {
                 ArchiveFormat.TAR_BZ2 -> BZip2CompressorOutputStream(raw, bzip2BlockSize(o.level))
                 ArchiveFormat.TAR_XZ -> XZOutputStream(raw, lzma2Options(o.level))
                 ArchiveFormat.TAR_ZST -> ZstdCompressorOutputStream.builder().setOutputStream(raw).setLevel(zstdLevel(o.level)).get()
+                ArchiveFormat.TAR_LZ4 -> FramedLZ4CompressorOutputStream(raw)
                 else -> raw
             }
         } catch (e: Throwable) {
@@ -282,6 +294,29 @@ object ArchiveCreator {
                 tar.closeArchiveEntry()
             }
             tar.finish()
+        }
+    }
+
+    private suspend fun FlowCollector<OpProgress>.singleStream(work: List<Work>, dest: File, o: ArchiveOptions, from: FileAccess, to: FileAccess) {
+        val w = work.singleOrNull()?.takeIf { !it.isDir && it.file != null }
+            ?: throw IOException(tr(R.string.explorer_archive_single_stream_folder, o.format.label))
+        progress(0, 1, w)
+        val file = w.file ?: return
+        val raw = to.openOutput(dest).buffered()
+        val compressed: OutputStream = try {
+            when (o.format) {
+                ArchiveFormat.GZIP -> GzipCompressorOutputStream(raw, GzipParameters().apply { compressionLevel = deflateLevel(o.level) })
+                ArchiveFormat.BZIP2 -> BZip2CompressorOutputStream(raw, bzip2BlockSize(o.level))
+                ArchiveFormat.LZ4 -> FramedLZ4CompressorOutputStream(raw)
+                ArchiveFormat.ZSTD -> ZstdCompressorOutputStream.builder().setOutputStream(raw).setLevel(zstdLevel(o.level)).get()
+                else -> raw
+            }
+        } catch (e: Throwable) {
+            raw.close()
+            throw e
+        }
+        compressed.use { out ->
+            from.openInput(file).use { it.copyTo(out, BUFFER) }
         }
     }
 

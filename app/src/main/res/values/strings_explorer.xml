@@ -150,6 +150,8 @@
     <string name="explorer_archive_no_encryption">Leave empty for no encryption</string>
     <string name="explorer_archive_zip_aes">AES-256 (opens in 7-Zip, WinRAR…)</string>
     <string name="explorer_encrypt_names">Also encrypt file names</string>
+    <string name="explorer_archive_single_stream">%1$s compresses one file at a time; choose a TAR format for folders.</string>
+    <string name="explorer_archive_single_stream_folder">%1$s cannot compress folders. Choose a TAR format instead.</string>
     <string name="explorer_compress_each">Compress each file/folder independently</string>
     <string name="explorer_compress">Compress</string>
     <string name="explorer_encrypt_file">Encrypt file</string>

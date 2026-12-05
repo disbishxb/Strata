@@ -143,6 +143,8 @@
     <string name="explorer_archive_no_encryption">留空则不加密</string>
     <string name="explorer_archive_zip_aes">AES-256（可在 7-Zip、WinRAR 等中打开）</string>
     <string name="explorer_encrypt_names">同时加密文件名</string>
+    <string name="explorer_archive_single_stream">%1$s 一次只能压缩一个文件；文件夹请选择 TAR 系列格式。</string>
+    <string name="explorer_archive_single_stream_folder">%1$s 不能压缩文件夹，请改用 TAR 系列格式。</string>
     <string name="explorer_compress_each">分别压缩每个文件/文件夹</string>
     <string name="explorer_compress">压缩</string>
     <string name="explorer_encrypt_file">加密文件</string>

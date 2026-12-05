@@ -150,6 +150,8 @@
     <string name="explorer_archive_no_encryption">برای رمزگذاری نکردن، خالی بگذارید</string>
     <string name="explorer_archive_zip_aes">\u200FAES-256 (در \u20687-Zip\u2069، WinRAR و… باز می‌شود)</string>
     <string name="explorer_encrypt_names">نام فایل‌ها هم رمزگذاری شود</string>
+    <string name="explorer_archive_single_stream">%1$s هر بار فقط یک فایل را فشرده می‌کند؛ برای پوشه‌ها قالب TAR را انتخاب کنید.</string>
+    <string name="explorer_archive_single_stream_folder">%1$s نمی‌تواند پوشه‌ها را فشرده کند. قالب TAR را انتخاب کنید.</string>
     <string name="explorer_compress_each">فشرده‌سازی جداگانه هر فایل/پوشه</string>
     <string name="explorer_compress">فشرده‌سازی</string>
     <string name="explorer_encrypt_file">رمزگذاری فایل</string>
