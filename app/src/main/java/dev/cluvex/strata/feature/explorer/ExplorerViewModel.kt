@@ -2,6 +2,8 @@
 
 package dev.cluvex.strata.feature.explorer
 
+import dev.cluvex.strata.core.fs.RESTRICTED_ANDROID_DIR
+import dev.cluvex.strata.core.fs.isRestrictedAndroidDir
 import dev.cluvex.strata.core.i18n.separator
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.i18n.tr
@@ -28,6 +30,7 @@ import dev.cluvex.strata.core.archive.ArchiveManager
 import dev.cluvex.strata.core.archive.ArchiveOptions
 import dev.cluvex.strata.core.archive.PasswordRequiredException
 import dev.cluvex.strata.core.archive.WrongPasswordException
+import dev.cluvex.strata.core.data.PasswordStore
 import dev.cluvex.strata.core.bookmarks.Bookmark
 import dev.cluvex.strata.core.bookmarks.BookmarkRepository
 import dev.cluvex.strata.core.bookmarks.Bookmarks
@@ -40,6 +43,7 @@ import dev.cluvex.strata.core.fs.DropVerdict
 import dev.cluvex.strata.core.fs.TopLevel
 import dev.cluvex.strata.core.fs.Conflict
 import dev.cluvex.strata.core.fs.DirectoryLister
+import dev.cluvex.strata.core.fs.FileBackup
 import dev.cluvex.strata.core.dex.DexConvert
 import dev.cluvex.strata.core.fs.FileAccess
 import dev.cluvex.strata.core.fs.FileOperations
@@ -122,7 +126,7 @@ class ExplorerViewModel(
 
     private val lister = DirectoryLister(
         storageRoot = rootPath,
-        local = { p -> withContext(Dispatchers.IO) { File(p).takeIf { it.isDirectory }?.listFiles()?.map { FileItem.of(it) } } },
+        local = { p -> withContext(Dispatchers.IO) { File(p).takeIf { it.isDirectory }?.listFiles()?.map { FileItem.of(it, LocalFileAccess) } } },
         root = { p -> privilegedAccess()?.let { a -> withContext(Dispatchers.IO) { a.list(p) } } },
         missing = { p -> isMissing(p) },
         fallback = { p -> if (p == "/") withContext(Dispatchers.IO) { TopLevel.probe() } else null },
@@ -138,6 +142,13 @@ class ExplorerViewModel(
 
     private val rootEnabled: Boolean get() = _state.value.settings.rootAccess
     private val shizukuEnabled: Boolean get() = _state.value.settings.shizukuAccess
+
+    suspend fun listForExport(path: String): List<dev.cluvex.strata.core.model.FileItem>? =
+        runCatching { lister.list(path, rootEnabled).items }.getOrNull()
+
+    suspend fun archiveAccessForExport(): dev.cluvex.strata.core.fs.FileAccess =
+        if (rootEnabled) (privilegedAccess(prompt = false) ?: dev.cluvex.strata.core.fs.LocalFileAccess)
+        else dev.cluvex.strata.core.fs.LocalFileAccess
 
     private suspend fun privilegedAccess(prompt: Boolean = true): dev.cluvex.strata.core.root.RootFileAccess? {
         if (rootEnabled) RootManager.access()?.let { return it }
@@ -230,14 +241,30 @@ class ExplorerViewModel(
     }
 
     fun open(pane: Pane, item: FileItem) {
-        if (item.isDirectory) navigate(pane, item.path)
+        if (item.isDirectory) openPath(pane, item.path)
     }
 
     fun openPath(pane: Pane, path: String) {
         val clean = path.trim().let { if (it.length > 1) it.trimEnd('/') else it }
         if (clean.isEmpty()) return
         if (RemoteUri.isRemote(clean)) return navigate(pane, clean)
-        navigate(pane, if (clean.startsWith("/")) clean else File(_state.value.pane(pane).path, clean).path)
+        val resolved = if (clean.startsWith("/")) clean else File(_state.value.pane(pane).path, clean).path
+        if (isRestrictedAndroidDir(resolved) && !rootEnabled && !shizukuEnabled) {
+            updatePane(pane) {
+                it.copy(
+                    path = resolved,
+                    items = emptyList(),
+                    loading = false,
+                    error = RESTRICTED_ANDROID_DIR,
+                    viaRoot = false,
+                    selected = emptySet(),
+                    direction = NavDirection.NONE,
+                    cameFrom = null,
+                )
+            }
+            return
+        }
+        navigate(pane, resolved)
     }
 
     fun navigateUp(pane: Pane) {
@@ -247,6 +274,28 @@ class ExplorerViewModel(
             val places = _state.value.pane(pane).history.outsideStorages(rootPath)
             navigate(pane, places.first(), fallbacks = places.drop(1))
             return
+        }
+        val pkg = getApplication<Application>().packageName
+        val trimmed = current.trimEnd('/')
+        if (!rootEnabled && !shizukuEnabled &&
+            (trimmed.endsWith("/Android/data/$pkg") || trimmed.endsWith("/Android/obb/$pkg"))
+        ) {
+            val restricted = File(trimmed).parentFile
+            if (restricted != null && isRestrictedAndroidDir(restricted.path)) {
+                updatePane(pane) {
+                    it.copy(
+                        path = restricted.path,
+                        items = emptyList(),
+                        loading = false,
+                        error = RESTRICTED_ANDROID_DIR,
+                        viaRoot = false,
+                        selected = emptySet(),
+                        direction = NavDirection.NONE,
+                        cameFrom = null,
+                    )
+                }
+                return
+            }
         }
         val ancestors = generateSequence(File(_state.value.pane(pane).path).parentFile) { it.parentFile }.map { it.path }.toList()
         if (ancestors.isEmpty()) return
@@ -459,13 +508,83 @@ class ExplorerViewModel(
         if (RemoteUri.isRemote(item.path)) return@launch remoteRename(item, newName)
         val ps = _state.value.pane(pane)
         val dir = item.parentPath ?: return@launch
+        val clean = newName.trim()
+        FileOperations.validateName(clean)?.let { return@launch postMessage(it) }
+        if (clean == item.name) return@launch
+        val access = access(dir, write = true, viaRoot = ps.viaRoot)
+        val target = access.child(access.file(dir), clean)
+        if (FsUtil.exists(target, access) && !clean.equals(item.name, ignoreCase = true)) {
+            _state.update { it.copy(renamePrompt = RenamePrompt(pane, item, clean, clean)) }
+            return@launch
+        }
+        applyRename(pane, item, clean, null)
+    }
+
+    fun cancelRename() = _state.update { it.copy(renamePrompt = null) }
+
+    fun confirmRename(mode: RenameConflict) {
+        val prompt = _state.value.renamePrompt ?: return
+        _state.update { it.copy(renamePrompt = null) }
+        viewModelScope.launch { applyRename(prompt.pane, prompt.item, prompt.newName, mode) }
+    }
+
+    private suspend fun applyRename(pane: Pane, item: FileItem, newName: String, mode: RenameConflict?) {
+        val ps = _state.value.pane(pane)
+        val dir = item.parentPath ?: return
+        val access = access(dir, write = true, viaRoot = ps.viaRoot)
+        val src = access.file(item.path)
+        val target = access.child(access.file(dir), newName)
         val result = try {
-            FileOperations.rename(item, newName, access(dir, write = true, viaRoot = ps.viaRoot))
+            when (mode) {
+                null -> FileOperations.rename(item, newName, access)
+                RenameConflict.SWAP -> swapNames(src, target, access)
+                RenameConflict.DELETE -> {
+                    FsUtil.deleteRecursively(target, access)
+                    if (src.renameTo(target)) Result.success(FileOperations.itemOf(target, access))
+                    else Result.failure(IOException(tr(R.string.files_rename_failed)))
+                }
+                RenameConflict.BACKUP -> {
+                    val timestamped = _state.value.settings.backup.timestamped
+                    val parent = target.parentFile ?: throw IOException(tr(R.string.files_rename_failed))
+                    val backup = access.child(parent, FileBackup.backupNameFor(target.name, timestamped))
+                    if (FsUtil.exists(backup, access)) FsUtil.deleteRecursively(backup, access)
+                    if (!target.renameTo(backup)) throw IOException(tr(R.string.explorer_rename_backup_failed))
+                    if (src.renameTo(target)) Result.success(FileOperations.itemOf(target, access))
+                    else {
+                        backup.renameTo(target)
+                        Result.failure(IOException(tr(R.string.files_rename_failed)))
+                    }
+                }
+            }
         } catch (e: IOException) {
             Result.failure(e)
         }
         result
             .onSuccess { renamed -> refreshAllRevealing(dir, listOf(renamed.path)) }
+            .onFailure { postMessage(it.message) }
+    }
+
+    private fun swapNames(src: File, target: File, access: FileAccess): Result<FileItem> {
+        val parent = src.parentFile ?: return Result.failure(IOException(tr(R.string.files_rename_failed)))
+        val temp = access.child(parent, ".strata-swap-${java.util.UUID.randomUUID()}")
+        if (!src.renameTo(temp)) return Result.failure(IOException(tr(R.string.files_rename_failed)))
+        if (!target.renameTo(src)) {
+            temp.renameTo(src)
+            return Result.failure(IOException(tr(R.string.files_rename_failed)))
+        }
+        if (!temp.renameTo(access.child(parent, target.name))) {
+            return Result.failure(IOException(tr(R.string.files_rename_failed)))
+        }
+        return Result.success(FileOperations.itemOf(target, access))
+    }
+
+    fun restoreBackup(pane: Pane, item: FileItem) = viewModelScope.launch {
+        if (RemoteUri.isRemote(item.path)) return@launch postMessage(tr(R.string.explorer_not_on_storage))
+        val ps = _state.value.pane(pane)
+        val dir = item.parentPath ?: return@launch
+        val access = access(dir, write = true, viaRoot = ps.viaRoot)
+        FileBackup.restore(access.file(item.path), access)
+            .onSuccess { restored -> refreshAllRevealing(dir, listOf(restored.path)) }
             .onFailure { postMessage(it.message) }
     }
 
@@ -672,23 +791,38 @@ class ExplorerViewModel(
         }
     }
 
-    fun extractArchive(pane: Pane, item: FileItem, password: CharArray? = null) {
+    fun extractArchive(pane: Pane, item: FileItem, password: CharArray? = null, remember: Boolean? = null) {
         if (_state.value.isRemote(pane)) return notOnStorage()
         val ps = _state.value.pane(pane)
         val destParent = ps.path
+        val stored = if (password == null) PasswordStore.get(item.path)?.toCharArray() else null
+        val effective = password ?: stored
         runTask(tr(R.string.explorer_task_extracting), {
             val from = access(item.parentPath ?: destParent, write = false, viaRoot = ps.viaRoot)
             val to = access(destParent, write = true, viaRoot = ps.viaRoot)
             val folder = to.child(to.file(destParent), ArchiveManager.extractionFolderName(item.name))
             val dest = FsUtil.uniqueSibling(folder, isDirectory = true, access = to)
-            ArchiveManager.extract(item.path, dest.absolutePath, from, to, password)
+            ArchiveManager.extract(item.path, dest.absolutePath, from, to, effective)
         }, onError = { e ->
             when (e) {
-                is PasswordRequiredException -> true.also { askPassword(pane, item, PasswordPurpose.EXTRACT, wrong = false) }
-                is WrongPasswordException -> true.also { askPassword(pane, item, PasswordPurpose.EXTRACT, wrong = true) }
+                is PasswordRequiredException -> true.also {
+                    PasswordStore.forget(item.path)
+                    askPassword(pane, item, PasswordPurpose.EXTRACT, wrong = false)
+                }
+                is WrongPasswordException -> true.also {
+                    PasswordStore.forget(item.path)
+                    askPassword(pane, item, PasswordPurpose.EXTRACT, wrong = true)
+                }
                 else -> false
             }
-        }, onFinally = { password?.fill('\u0000') }, sound = UiSound.LAND) { done -> refreshAllRevealing(destParent, done.created) }
+        }, onFinally = { password?.fill('\u0000'); stored?.fill('\u0000') }, sound = UiSound.LAND) { done ->
+            when (remember) {
+                true -> effective?.let { pw -> PasswordStore.remember(item.path, String(pw)) }
+                false -> PasswordStore.forget(item.path)
+                null -> Unit
+            }
+            refreshAllRevealing(destParent, done.created)
+        }
     }
 
     fun createArchive(pane: Pane, items: List<FileItem>, name: String, options: ArchiveOptions, independent: Boolean) {
@@ -717,9 +851,9 @@ class ExplorerViewModel(
         }
     }
 
-    fun signApk(item: FileItem, request: dev.cluvex.strata.feature.apk.SignRequest) {
+    fun signApk(item: FileItem, request: dev.cluvex.strata.feature.apk.SignRequest, originalDir: String? = null, originalName: String? = null) {
         if (RemoteUri.isRemote(item.path)) return notOnStorage()
-        val dir = item.parentPath ?: return
+        val dir = originalDir ?: item.parentPath ?: return
         val keyStep = tr(
             when (request) {
                 is dev.cluvex.strata.feature.apk.SignRequest.Quick -> R.string.explorer_step_default_key
@@ -750,7 +884,7 @@ class ExplorerViewModel(
                             log.info(tr(R.string.explorer_kept_as, request.alias))
                             keptMessage = tr(R.string.explorer_signed_kept)
                             if (request.jksCopy) {
-                                val jks = FsUtil.uniqueSibling(File(dir, "${request.alias}.jks"), isDirectory = false)
+                                val jks = FsUtil.uniqueSibling(File(dir, "\${request.alias}.jks"), isDirectory = false)
                                 jks.writeBytes(KeystoreFile.export(KeystoreFormat.JKS, listOf(request.alias to key), request.storePassword, request.keyPassword))
                                 log.info(tr(R.string.explorer_saved_file, jks.name))
                                 keptMessage = tr(R.string.explorer_signed_kept_jks, jks.name)
@@ -760,8 +894,38 @@ class ExplorerViewModel(
                         is dev.cluvex.strata.feature.apk.SignRequest.ExistingKeystore -> KeyStoreFactory.load(request.spec)
                     }
                     key.certificates.firstOrNull()?.let { log.info(it.subjectX500Principal.name) }
-                    val out = FsUtil.uniqueSibling(File(dir, signedApkName(item.name)), isDirectory = false)
-                    ApkSigning.sign(File(item.path), out, key, request.options, log = log)
+                    val out = withContext(Dispatchers.IO) {
+                        val access = if (rootEnabled) RootManager.access()
+                            else if (shizukuEnabled && ShizukuManager.isReady) ShizukuManager.access()
+                            else null
+                        val input = if (File(item.path).canRead()) File(item.path)
+                            else access?.materialize(File(item.path), File(getApplication<Application>().cacheDir, "sign"))
+                                ?: File(item.path)
+                        val inputIsTemp = input.absolutePath != item.path
+                        val baseName = signedApkName(originalName ?: item.name)
+                        val dirWritable = File(dir).canWrite()
+                        val out: File
+                        if (access == null) {
+                            val outDir = if (dirWritable) File(dir) else File(getApplication<Application>().cacheDir, "sign").apply { mkdirs() }
+                            out = FsUtil.uniqueSibling(File(outDir, baseName), isDirectory = false)
+                            ApkSigning.sign(input, out, key, request.options, log = log)
+                        } else if (dirWritable) {
+                            out = FsUtil.uniqueSibling(File(dir, baseName), isDirectory = false)
+                            ApkSigning.sign(input, out, key, request.options, log = log)
+                        } else {
+                            out = FsUtil.uniqueSibling(access.child(access.file(dir), baseName), isDirectory = false, access = access)
+                            val tmp = File(getApplication<Application>().cacheDir, "sign").apply { mkdirs() }
+                                .let { File(it, "sign-${System.nanoTime()}.apk") }
+                            try {
+                                ApkSigning.sign(input, tmp, key, request.options, log = log)
+                                access.openOutput(out).use { o -> tmp.inputStream().use { it.copyTo(o) } }
+                            } finally {
+                                tmp.delete()
+                            }
+                        }
+                        if (inputIsTemp) runCatching { input.delete() }
+                        return@withContext out
+                    }
                     out
                 }
                 result.onSuccess { out ->
@@ -795,18 +959,21 @@ class ExplorerViewModel(
         }
     }
 
-    private fun signedApkName(name: String): String =
-        if (name.endsWith(".apk", ignoreCase = true)) name.dropLast(4) + "-signed.apk" else "$name-signed.apk"
+    private fun signedApkName(name: String): String = when {
+        name.endsWith(".apk.1", ignoreCase = true) -> name.dropLast(6) + "-signed.apk"
+        name.endsWith(".apk", ignoreCase = true) -> name.dropLast(4) + "-signed.apk"
+        else -> "$name-signed.apk"
+    }
 
     private fun defaultSigningKey(): SigningKey = SigningKeys.default(getApplication<Application>().filesDir)
 
     fun dismissPasswordPrompt() = _state.update { it.copy(passwordPrompt = null) }
 
-    fun submitPassword(password: CharArray) {
+    fun submitPassword(password: CharArray, remember: Boolean) {
         val prompt = _state.value.passwordPrompt ?: return
         dismissPasswordPrompt()
         when (prompt.purpose) {
-            PasswordPurpose.EXTRACT -> extractArchive(prompt.pane, prompt.item, password)
+            PasswordPurpose.EXTRACT -> extractArchive(prompt.pane, prompt.item, password, remember)
             PasswordPurpose.DECRYPT -> decryptFile(prompt.pane, prompt.item, password)
         }
     }
@@ -883,7 +1050,7 @@ class ExplorerViewModel(
     fun smaliToDex(pane: Pane, folder: FileItem) {
         if (_state.value.isRemote(pane)) return notOnStorage()
         val ps = _state.value.pane(pane)
-        build("Smali → Dex", folder.name, listOf(DexConvert.STEP_COLLECT), pane, ps.path) { log ->
+        build(tr(R.string.model_smali_to_dex), folder.name, listOf(DexConvert.STEP_COLLECT), pane, ps.path) { log ->
             val from = access(ps.path, write = false, viaRoot = ps.viaRoot)
             val to = access(ps.path, write = true, viaRoot = ps.viaRoot)
             DexConvert.smaliToDex(folder.path, from, to, log)
@@ -893,7 +1060,7 @@ class ExplorerViewModel(
     fun jarToDex(pane: Pane, jar: FileItem) {
         if (_state.value.isRemote(pane)) return notOnStorage()
         val ps = _state.value.pane(pane)
-        build("Jar → Dex", jar.name, listOf(DexConvert.STEP_READ_JAR, DexConvert.STEP_D8), pane, ps.path) { log ->
+        build(tr(R.string.model_jar_to_dex), jar.name, listOf(DexConvert.STEP_READ_JAR, DexConvert.STEP_D8), pane, ps.path) { log ->
             val from = access(ps.path, write = false, viaRoot = ps.viaRoot)
             val to = access(ps.path, write = true, viaRoot = ps.viaRoot)
             DexConvert.jarToDex(jar.path, from, to, log = log)
@@ -1192,7 +1359,7 @@ class ExplorerViewModel(
             _state.update { it.copy(task = TaskState(tr(R.string.explorer_opening, item.name), indeterminate = true)) }
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    val local = File(File(getApplication<Application>().cacheDir, "remote-panes/$id"), path.removePrefix("/"))
+                    val local = File(File(getApplication<Application>().cacheDir, "remote-panes/\$id"), path.removePrefix("/"))
                     local.parentFile?.mkdirs()
                     sessions.use(id) { fs -> local.outputStream().use { out -> fs.download(path, out) } }
                     remoteOpened[local.path] = RemoteOpened(item.path, local.lastModified(), local.length())
@@ -1228,7 +1395,7 @@ class ExplorerViewModel(
                                 if (id == Vault.ID) Vault.store.trackOpened(f, path)
                             }
                         }
-                        .onFailure { failed += "${RemoteUri.name(e.uri)}: ${it.message}" }
+                        .onFailure { failed += "\${RemoteUri.name(e.uri)}: \${it.message}" }
                 }
             }
             _state.update { it.copy(task = null) }
@@ -1345,14 +1512,13 @@ class ExplorerViewModel(
             updatePane(pane) { it.copy(items = emptyList(), selected = emptySet()) }
             navigate(pane, back, history = HistoryOp.NONE)
         }
-        remoteOpened.keys.filter { it.contains("/remote-panes/${Vault.ID}/") }.forEach { remoteOpened.remove(it) }
+        remoteOpened.keys.filter { it.contains("/remote-panes/\${Vault.ID}/") }.forEach { remoteOpened.remove(it) }
         if (left && locked) postMessage(tr(R.string.vault_locked_message))
     }
 
     private fun transferTemp(): File = File(getApplication<Application>().cacheDir, "transfers").apply { mkdirs() }
 
     private fun notOnStorage() = postMessage(tr(R.string.explorer_not_on_storage))
-
 
     override fun onCleared() {
         sessions.closeAll()

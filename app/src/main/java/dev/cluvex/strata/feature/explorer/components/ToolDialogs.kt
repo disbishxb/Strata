@@ -1,6 +1,13 @@
 package dev.cluvex.strata.feature.explorer.components
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -28,11 +35,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -146,7 +153,7 @@ private fun Hint(text: String, error: Boolean = false) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun CreateArchiveDialog(
     items: List<FileItem>,
@@ -155,11 +162,15 @@ fun CreateArchiveDialog(
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(defaultName) }
+    val ctx = LocalContext.current.applicationContext
     var format by remember { mutableStateOf(ArchiveFormat.ZIP) }
     var level by remember { mutableStateOf(CompressionLevel.NORMAL) }
     var password by remember { mutableStateOf("") }
     var encryptNames by remember { mutableStateOf(false) }
     var independent by remember { mutableStateOf(false) }
+    var splitMode by remember { mutableStateOf("none") } // "none", "size", "count"
+    var splitSizeText by remember { mutableStateOf("10M") }
+    var splitCountText by remember { mutableStateOf("3") }
     val fileName = format.fileName(name)
     val nameError = if (independent) null else FileOperations.validateName(fileName).takeIf { name.isNotBlank() }
     val canEncryptNames = format == ArchiveFormat.SEVEN_Z && password.isNotEmpty()
@@ -179,23 +190,68 @@ fun CreateArchiveDialog(
                     supportingText = { Text(if (independent) stringResource(R.string.explorer_archive_each_named) else nameError ?: fileName) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(stringResource(R.string.explorer_format), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ArchiveFormat.entries.forEach { f ->
-                        FilterChip(selected = format == f, onClick = { format = f }, label = { Text(f.label) })
+                var formatExpanded by remember { mutableStateOf(false) }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.explorer_format), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { formatExpanded = true }
+                            .padding(vertical = 12.dp, horizontal = 4.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(format.label.lowercase())
+                            Icon(Icons.Rounded.ArrowDownward, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = formatExpanded,
+                        onDismissRequest = { formatExpanded = false },
+                        modifier = Modifier.fillMaxWidth(0.9f)
+                    ) {
+                        ArchiveFormat.entries.forEach { f ->
+                            DropdownMenuItem(
+                                text = { Text(f.label.lowercase()) },
+                                onClick = {
+                                    format = f
+                                    formatExpanded = false
+                                }
+                            )
+                        }
                     }
                 }
-                Text(stringResource(R.string.explorer_level), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CompressionLevel.entries.forEach { l ->
-                        FilterChip(
-                            selected = level == l && format.supportsLevel,
-                            onClick = { level = l },
-                            enabled = format.supportsLevel,
-                            label = { Text(stringResource(l.label)) },
-                        )
+
+                var levelExpanded by remember { mutableStateOf(false) }
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.explorer_level), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = format.supportsLevel) { levelExpanded = true }
+                            .padding(vertical = 12.dp, horizontal = 4.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(level.label), color = if (format.supportsLevel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
+                            Icon(Icons.Rounded.ArrowDownward, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = levelExpanded,
+                        onDismissRequest = { levelExpanded = false },
+                        modifier = Modifier.fillMaxWidth(0.9f)
+                    ) {
+                        CompressionLevel.entries.forEach { l ->
+                            DropdownMenuItem(
+                                text = { Text(stringResource(l.label)) },
+                                onClick = {
+                                    level = l
+                                    levelExpanded = false
+                                }
+                            )
+                        }
                     }
                 }
+
                 PasswordField(
                     value = if (format.supportsPassword) password else "",
                     onValueChange = { password = it },
@@ -210,16 +266,76 @@ fun CreateArchiveDialog(
                 )
                 CheckRow(stringResource(R.string.explorer_encrypt_names), encryptNames && canEncryptNames, enabled = canEncryptNames) { encryptNames = it }
                 if (items.size > 1) CheckRow(stringResource(R.string.explorer_compress_each), independent) { independent = it }
+
+                Text(stringResource(R.string.archive_split_mode), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = splitMode == "none", onClick = { splitMode = "none" }, label = { Text(stringResource(R.string.archive_split_none)) })
+                    FilterChip(selected = splitMode == "size", onClick = { splitMode = "size" }, label = { Text(stringResource(R.string.archive_split_by_size)) })
+                    FilterChip(selected = splitMode == "count", onClick = { splitMode = "count" }, label = { Text(stringResource(R.string.archive_split_by_count)) })
+                }
+
+                if (splitMode == "size") {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val sizes = listOf("10M", "100M", "1G")
+                        sizes.forEach { label ->
+                            FilterChip(
+                                selected = splitSizeText == label,
+                                onClick = { splitSizeText = label },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = splitSizeText,
+                        onValueChange = { splitSizeText = it },
+                        label = { Text(stringResource(R.string.archive_split_custom_size)) },
+                        singleLine = true,
+                        textStyle = ltrText(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else if (splitMode == "count") {
+                    OutlinedTextField(
+                        value = splitCountText,
+                        onValueChange = { splitCountText = it },
+                        label = { Text(stringResource(R.string.archive_split_count_hint)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
+                    val totalBytes = items.sumOf { it.size }
+                    val splitSize: Long = when (splitMode) {
+                        "size" -> splitSizeText.trim().let { txt ->
+                            if (txt.isBlank()) 0L
+                            else {
+                                val num = txt.dropLastWhile { it.isLetter() }.toLongOrNull() ?: 0L
+                                when {
+                                    txt.endsWith("M", true) -> num * 1024 * 1024
+                                    txt.endsWith("K", true) -> num * 1024
+                                    txt.endsWith("G", true) -> num * 1024 * 1024 * 1024
+                                    else -> num
+                                }
+                            }
+                        }
+                        "count" -> {
+                            val count = splitCountText.toIntOrNull() ?: 0
+                            if (count > 1 && totalBytes > 0) (totalBytes / count) * 1.05.toLong()
+                            else 0L
+                        }
+                        else -> 0L
+                    }
                     val options = ArchiveOptions(
                         format = format,
                         level = level,
                         password = password.takeIf { it.isNotEmpty() && format.supportsPassword }?.toCharArray(),
                         encryptNames = encryptNames && canEncryptNames,
+                        splitSize = splitSize,
+                        context = ctx,
                     )
                     onConfirm(name.trim(), options, independent)
                 },
@@ -231,11 +347,12 @@ fun CreateArchiveDialog(
 }
 
 @Composable
-fun PasswordDialog(title: String, fileName: String, wrong: Boolean, onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit) {
+fun PasswordDialog(title: String, fileName: String, wrong: Boolean, showRemember: Boolean = true, onConfirm: (CharArray, Boolean) -> Unit, onDismiss: () -> Unit) {
     var password by remember { mutableStateOf("") }
+    var remember by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     AutoFocus(focus)
-    val submit = { if (password.isNotEmpty()) onConfirm(password.toCharArray()) }
+    val submit = { if (password.isNotEmpty()) onConfirm(password.toCharArray(), remember) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -244,6 +361,12 @@ fun PasswordDialog(title: String, fileName: String, wrong: Boolean, onConfirm: (
                 Text(fileName, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 PasswordField(password, { password = it }, stringResource(R.string.common_password), isError = wrong, onDone = submit, focus = focus)
                 if (wrong) Hint(stringResource(R.string.files_cipher_wrong_password), error = true)
+                if (showRemember) {
+                    Row(Modifier.fillMaxWidth().toggleable(remember, onValueChange = { remember = it }), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = remember, onCheckedChange = null)
+                        Text(stringResource(R.string.common_remember_password), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
             }
         },
         confirmButton = {

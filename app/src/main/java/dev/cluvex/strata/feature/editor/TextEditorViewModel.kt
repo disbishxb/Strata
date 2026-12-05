@@ -5,12 +5,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.fs.FileAccess
+import dev.cluvex.strata.core.fs.FileBackup
 import dev.cluvex.strata.core.fs.LocalFileAccess
 import dev.cluvex.strata.core.i18n.tr
 import dev.cluvex.strata.core.res.AxmlCodec
 import dev.cluvex.strata.core.res.BinaryResources
 import dev.cluvex.strata.core.root.RootManager
 import dev.cluvex.strata.core.text.EditTracker
+import dev.cluvex.strata.core.text.EncodingChoice
 import dev.cluvex.strata.core.text.EditorLanguage
 import dev.cluvex.strata.core.text.LineEnding
 import dev.cluvex.strata.core.text.PageText
@@ -41,6 +43,7 @@ data class EditorUiState(
     val tooLarge: Boolean = false,
     val binary: Boolean = false,
     val charset: Charset = Charsets.UTF_8,
+    val charsetLabel: String = "UTF-8",
     val bom: Boolean = false,
     val lineEnding: LineEnding = LineEnding.LF,
     val language: EditorLanguage? = null,
@@ -81,7 +84,7 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
         if (!_state.value.loading) pendingText = text
     }
 
-    fun load(path: String, rootEnabled: Boolean, charset: Charset? = null, force: Boolean = false) {
+    fun load(path: String, rootEnabled: Boolean, charset: Charset? = null, charsetLabel: String? = null, force: Boolean = false) {
         val current = _state.value
         if (!force && charset == null && current.path == path && !current.loading) {
             _state.update { it.copy(loadSeq = it.loadSeq + 1) }
@@ -119,8 +122,8 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
                 stamp = loaded.modified to loaded.size
                 when (loaded) {
                     is Loaded.TooLarge -> _state.update { it.copy(loading = false, readOnly = true, tooLarge = true, size = loaded.size) }
-                    is Loaded.Paged -> openPaged(path, loaded)
-                    is Loaded.Whole -> openWhole(path, loaded, charset)
+                    is Loaded.Paged -> openPaged(path, loaded, charsetLabel)
+                    is Loaded.Whole -> openWhole(path, loaded, charset, charsetLabel)
                 }
             }.onFailure { e ->
                 _state.update { it.copy(loading = false, readOnly = true, message = e.message ?: tr(R.string.editor_cant_open_file)) }
@@ -128,7 +131,7 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun openWhole(path: String, loaded: Loaded.Whole, charset: Charset?) {
+    private fun openWhole(path: String, loaded: Loaded.Whole, charset: Charset?, charsetLabel: String? = null) {
         val bytes = loaded.bytes
         val resource = if (charset == null) decodeBinaryResource(path, bytes) else null
         if (resource != null) {
@@ -138,8 +141,8 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
             _state.update {
                 it.copy(
                     loading = false, writable = editable, readOnly = !editable, binary = false, binaryXml = resource.binaryXml,
-                    charset = Charsets.UTF_8, bom = false, lineEnding = LineEnding.LF,
-                    language = resource.language?.let { l -> TextMateEngine.catalog.language(l) },
+                    charset = Charsets.UTF_8, charsetLabel = "UTF-8", bom = false, lineEnding = LineEnding.LF,
+                    language = resolveLanguage(path) ?: resource.language?.let { l -> TextMateEngine.catalog.language(l) },
                     decodedResource = resource.label,
                     size = loaded.size, dirty = false, externallyModified = false,
                     loadSeq = it.loadSeq + 1,
@@ -157,9 +160,10 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
                 readOnly = !loaded.writable,
                 binary = TextEncoding.looksBinary(bytes),
                 charset = decoded.charset,
+                charsetLabel = charsetLabel ?: TextEncoding.labelOf(decoded.charset),
                 bom = decoded.bom,
                 lineEnding = decoded.lineEnding,
-                language = TextMateEngine.catalog.languageFor(File(path).name),
+                language = resolveLanguage(path),
                 decodedResource = null,
                 binaryXml = false,
                 size = loaded.size,
@@ -170,7 +174,7 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun openPaged(path: String, p: Loaded.Paged) {
+    private suspend fun openPaged(path: String, p: Loaded.Paged, charsetLabel: String? = null) {
         pages = p.pages
         val first = readDiskPage(0, p.charset)
         val lineEnding = TextEncoding.lineEnding(first.text)
@@ -183,9 +187,10 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
                 readOnly = !p.writable || !first.lossless,
                 binary = p.binary,
                 charset = p.charset,
+                charsetLabel = charsetLabel ?: TextEncoding.labelOf(p.charset),
                 bom = p.bom,
                 lineEnding = lineEnding,
-                language = TextMateEngine.catalog.languageFor(File(path).name),
+                language = resolveLanguage(path),
                 decodedResource = null,
                 binaryXml = false,
                 size = p.size,
@@ -273,6 +278,14 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(readOnly = on || !it.writable || it.pageLossy) }
     }
 
+    private fun resolveLanguage(path: String): EditorLanguage? {
+        val name = File(path).name
+        TextMateEngine.catalog.languageFor(name)?.let { return it }
+        dev.cluvex.strata.core.text.StgxRegistry.entryForFile(name)?.let { entry ->
+            return EditorLanguage(entry.grammar.name, entry.scope)
+        }
+        return null
+    }
     fun setLanguage(language: EditorLanguage?) = _state.update { it.copy(language = language) }
 
     fun setLineEnding(ending: LineEnding) {
@@ -280,10 +293,20 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
         refreshDirty()
     }
 
-    fun setSaveCharset(charset: Charset) {
-        _state.update { it.copy(charset = charset, bom = it.bom && charset.name().startsWith("UTF"), encodingProblem = false) }
+    fun setSaveCharset(choice: EncodingChoice) {
+        _state.update {
+            it.copy(
+                charset = choice.charset,
+                charsetLabel = choice.label,
+                bom = it.bom && choice.charset.name().startsWith("UTF"),
+                encodingProblem = false,
+            )
+        }
         refreshDirty()
     }
+
+    fun setSaveCharset(charset: Charset) =
+        setSaveCharset(EncodingChoice(TextEncoding.labelOf(charset), charset))
 
     fun save(text: String, onSaved: () -> Unit = {}) {
         val s = _state.value
@@ -301,6 +324,7 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     val bytes = if (s.binaryXml) AxmlCodec.encodeStandalone(body) else TextEncoding.encode(body, s.charset, s.bom)
                     val file = a.file(s.path)
+                    FileBackup.beforeSave(getApplication<Application>(), file, a)
                     a.openOutput(file).use { it.write(bytes) }
                     file.lastModified() to file.length()
                 }
@@ -352,6 +376,7 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
                                 }
                             }
                         }
+                        FileBackup.beforeSave(getApplication<Application>(), file, a)
                         tmp.inputStream().buffered(256 * 1024).use { input -> a.openOutput(file).use { input.copyTo(it, 256 * 1024) } }
                     } finally {
                         tmp.delete()

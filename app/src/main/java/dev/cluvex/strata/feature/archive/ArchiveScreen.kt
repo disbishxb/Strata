@@ -77,13 +77,20 @@ import dev.cluvex.strata.core.archive.ArchiveEntry
 import dev.cluvex.strata.core.archive.ArchiveManager
 import dev.cluvex.strata.core.archive.PasswordRequiredException
 import dev.cluvex.strata.core.i18n.tr
+import dev.cluvex.strata.core.model.ConflictChoice
 import dev.cluvex.strata.core.model.FileItem
 import dev.cluvex.strata.core.res.ArscDocument
 import dev.cluvex.strata.feature.explorer.components.FileRow
 import dev.cluvex.strata.feature.explorer.components.InputDialog
 import dev.cluvex.strata.feature.explorer.components.InputSelection
 import dev.cluvex.strata.feature.explorer.components.PasswordDialog
+import dev.cluvex.strata.feature.explorer.components.TransferDialog
+import dev.cluvex.strata.feature.explorer.components.PasswordField
 import dev.cluvex.strata.feature.explorer.components.TaskOverlay
+import dev.cluvex.strata.feature.export.ExportListDialog
+import dev.cluvex.strata.core.archive.ArchiveReader
+import dev.cluvex.strata.core.fs.LocalFileAccess
+import dev.cluvex.strata.core.root.RootManager
 import java.io.File
 import dev.cluvex.strata.ui.expressive.Art
 import dev.cluvex.strata.ui.expressive.ExpressiveEmptyState
@@ -91,7 +98,7 @@ import kotlinx.coroutines.launch
 
 data class ArchiveActions(
     val onBack: () -> Unit,
-    val onOpenFile: (File) -> Unit,
+    val onOpenFile: (FileItem) -> Unit,
     val onSignApk: (String) -> Unit,
     val onLocate: (folder: String, reveal: String?) -> Unit,
     val onOpenArsc: (archive: String, entry: String) -> Unit,
@@ -112,9 +119,11 @@ fun ArchiveScreen(
     path: String,
     otherPaneDir: String?,
     actions: ArchiveActions,
+    originalPath: String? = null,
+    conflictChoice: ConflictChoice = ConflictChoice.ASK,
     vm: ArchiveViewModel = viewModel(),
 ) {
-    LaunchedEffect(path) { vm.open(path) }
+    LaunchedEffect(path) { vm.open(path, originalPath) }
     LifecycleResumeEffect(path) {
         vm.checkModified()
         onPauseOrDispose { }
@@ -126,6 +135,7 @@ fun ArchiveScreen(
     var dialog by remember { mutableStateOf<ArchiveDialog>(ArchiveDialog.None) }
     var menu by remember { mutableStateOf(false) }
     var pendingOpen by remember { mutableStateOf<ArchiveEntry?>(null) }
+    var exportFor by remember { mutableStateOf<FileItem?>(null) }
 
     LaunchedEffect(s.message) {
         s.message?.let { snackbar.showSnackbar(it); vm.consumeMessage() }
@@ -166,11 +176,13 @@ fun ArchiveScreen(
         }
         scope.launch {
             try {
-                actions.onOpenFile(vm.materialize(entry))
+                val file = vm.materialize(entry)
+                actions.onOpenFile(FileItem.of(file, LocalFileAccess))
             } catch (e: PasswordRequiredException) {
                 pendingOpen = entry
                 dialog = ArchiveDialog.Password
             } catch (e: dev.cluvex.strata.core.archive.WrongPasswordException) {
+                vm.forgetPassword()
                 pendingOpen = entry
                 dialog = ArchiveDialog.Password
                 snackbar.showSnackbar(tr(R.string.archive_wrong_password))
@@ -233,8 +245,12 @@ fun ArchiveScreen(
                                     DropdownMenuItem(text = { Text(stringResource(R.string.common_sign_apk)) }, onClick = { menu = false; actions.onSignApk(s.path) })
                                 }
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.export_list_menu)) },
+                                    onClick = { menu = false; exportFor = FileItem.of(File(s.path)) },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.archive_show_in_files)) },
-                                    onClick = { menu = false; actions.onLocate(File(s.path).parent ?: "/", s.path) },
+                                    onClick = { menu = false; val logical = s.originalPath ?: s.path; actions.onLocate(File(logical).parent ?: "/", logical) },
                                 )
                             }
                         }
@@ -269,9 +285,23 @@ fun ArchiveScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { vm.dismissEncodeError(); actions.onOpenFile(err.file) }) { Text(stringResource(R.string.archive_edit_again)) }
+                TextButton(onClick = { vm.dismissEncodeError(); actions.onOpenFile(dev.cluvex.strata.core.model.FileItem.of(err.file, LocalFileAccess)) }) { Text(stringResource(R.string.archive_edit_again)) }
             },
             dismissButton = { TextButton(onClick = { vm.discardEdits(err.entry) }) { Text(stringResource(R.string.archive_discard_edits)) } },
+        )
+    }
+
+    exportFor?.let { it ->
+        ExportListDialog(
+            item = it, selection = emptyList(),
+            archive = true,
+            listDir = { null },
+            listArchive = { p ->
+                val f = File(p)
+                val acc = if (f.canRead()) LocalFileAccess else (RootManager.access() ?: LocalFileAccess)
+                ArchiveReader.list(f, access = acc)
+            },
+            onDismiss = { exportFor = null },
         )
     }
 
@@ -286,13 +316,28 @@ fun ArchiveScreen(
         )
     }
 
+    s.extractConflictPrompt?.let { prompt ->
+        TransferDialog(
+            move = false,
+            count = prompt.paths.size.takeIf { it > 0 } ?: s.totalEntries,
+            destination = prompt.destDir,
+            conflicts = prompt.conflicts,
+            onConfirm = { conflict -> vm.confirmExtractConflict(conflict) },
+            onDismiss = { vm.dismissExtractConflict() },
+        )
+    }
+
     when (val d = dialog) {
         ArchiveDialog.None -> Unit
         is ArchiveDialog.Extract -> ExtractDialog(
             archivePath = s.path,
             count = d.paths.size,
             otherPaneDir = otherPaneDir,
-            onConfirm = { dest -> dialog = ArchiveDialog.None; vm.extract(d.paths, dest) },
+            encrypted = s.passwordNeeded || s.wrongPassword || s.entries.any { it.encrypted },
+            onConfirm = { dest, pw ->
+                dialog = ArchiveDialog.None
+                vm.extractWithChoice(d.paths, dest, pw, conflictChoice)
+            },
             onDismiss = { dialog = ArchiveDialog.None },
         )
         is ArchiveDialog.Rename -> InputDialog(
@@ -318,9 +363,9 @@ fun ArchiveScreen(
             title = stringResource(R.string.archive_encrypted_title),
             fileName = s.name,
             wrong = s.wrongPassword,
-            onConfirm = { pw ->
+            onConfirm = { pw, remember ->
                 dialog = ArchiveDialog.None
-                vm.submitPassword(pw)
+                vm.submitPassword(pw, remember)
                 pendingOpen?.let { pendingOpen = null; open(it) }
             },
             onDismiss = {
@@ -403,6 +448,7 @@ private fun EntryList(
                 selected = entry.path in s.selected,
                 flashKey = 0,
                 showThumbnail = false,
+                hasApkInDir = false,
                 onClick = { if (selecting) onToggle(entry) else onOpen(entry) },
                 onLongClick = { onToggle(entry) },
                 onIconClick = { onToggle(entry) },
@@ -441,6 +487,7 @@ private fun ArchiveEntry.toFileItem() = FileItem(
     isHidden = false,
     canRead = true,
     canWrite = false,
+    access = LocalFileAccess
 )
 
 @Composable
@@ -487,7 +534,8 @@ private fun ExtractDialog(
     archivePath: String,
     count: Int,
     otherPaneDir: String?,
-    onConfirm: (String) -> Unit,
+    encrypted: Boolean,
+    onConfirm: (String, CharArray?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val parent = File(archivePath).parent ?: "/"
@@ -502,6 +550,7 @@ private fun ExtractDialog(
     }
     var choice by remember { mutableStateOf(0) }
     var dest by remember { mutableStateOf(options[0].second) }
+    var password by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (count == 0) stringResource(R.string.archive_extract_all) else pluralStringResource(R.plurals.archive_extract_items, count, count)) },
@@ -527,9 +576,21 @@ private fun ExtractDialog(
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
+                if (encrypted) {
+                    PasswordField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = stringResource(R.string.common_password),
+                    )
+                }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(dest.trim()) }, enabled = dest.isNotBlank()) { Text(stringResource(R.string.archive_extract)) } },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(dest.trim(), password.takeIf { it.isNotEmpty() }?.toCharArray()) },
+                enabled = dest.isNotBlank(),
+            ) { Text(stringResource(R.string.archive_extract)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }

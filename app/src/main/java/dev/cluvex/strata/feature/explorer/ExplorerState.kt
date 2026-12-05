@@ -81,6 +81,15 @@ data class TransferPrompt(
 
 data class DropRequest(val pane: Pane, val items: List<FileItem>, val destination: String)
 
+data class RenamePrompt(
+    val pane: Pane,
+    val item: FileItem,
+    val newName: String,
+    val targetName: String,
+)
+
+enum class RenameConflict { SWAP, DELETE, BACKUP }
+
 data class MoveUndo(val message: String, val moved: List<String>, val backTo: String, val seq: Int)
 
 data class IncomingCopy(val uri: String, val name: String, val seq: Int)
@@ -121,6 +130,7 @@ data class ExplorerUiState(
     val renameHistory: List<RenameRule> = emptyList(),
     val passwordPrompt: PasswordPrompt? = null,
     val transferPrompt: TransferPrompt? = null,
+    val renamePrompt: RenamePrompt? = null,
     val storages: List<RemoteConnection> = emptyList(),
     val remoteEdits: List<RemoteEdit> = emptyList(),
     val storagePrompt: StoragePrompt? = null,

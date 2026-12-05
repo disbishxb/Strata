@@ -1,5 +1,7 @@
 package dev.cluvex.strata.feature.explorer.components
 
+import dev.cluvex.strata.core.fs.RESTRICTED_ANDROID_DIR
+import dev.cluvex.strata.core.fs.isRestrictedAndroidDir
 import dev.cluvex.strata.ui.asPath
 import dev.cluvex.strata.ui.isolated
 import androidx.compose.animation.AnimatedContent
@@ -109,6 +111,10 @@ import dev.cluvex.strata.ui.expressive.ArtTone
 import dev.cluvex.strata.ui.expressive.ExpressiveEmptyState
 import dev.cluvex.strata.ui.expressive.HeroShapes
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalContext
+import dev.cluvex.strata.core.fs.ownAppDirsInRestricted
 
 private data class FolderPage(
     val path: String,
@@ -275,6 +281,9 @@ private fun FolderList(
     val hasParent = folder.path != "/"
     val offset = if (hasParent) 1 else 0
     val saved = scrollMemory[folder.path]
+    val hasApkInDir = remember(folder.path, folder.items) {
+        folder.items.any { !it.isDirectory && (it.name.endsWith(".apk", ignoreCase = true) || it.name.endsWith(".apk.1", ignoreCase = true)) }
+    }
     val cameFromIndex = folder.cameFrom?.let { from -> folder.items.indexOfFirst { it.path == from } } ?: -1
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = saved?.first ?: (cameFromIndex + offset - 2).coerceAtLeast(0),
@@ -341,7 +350,7 @@ private fun FolderList(
             }
         }
         if (folder.items.isEmpty()) {
-            item(key = "empty", contentType = "empty") { EmptyFolder(folder.error) }
+            item(key = "empty", contentType = "empty") { EmptyFolder(folder.error, folder.path, onOpen) }
         }
         items(folder.items, key = { it.path }, contentType = { "file" }) { item ->
             FileRow(
@@ -349,7 +358,8 @@ private fun FolderList(
                 selected = item.path in selected,
                 flashKey = if (item.path in flash.paths) flash.seq else 0,
                 flashPulses = flash.pulses,
-                showThumbnail = !folder.viaRoot && !RemoteUri.isRemote(folder.path),
+                showThumbnail = !RemoteUri.isRemote(folder.path),
+                hasApkInDir = hasApkInDir,
                 onClick = { if (selecting) onToggleSelect(item) else onOpen(item) },
                 onLongClick = { onItemMenu(item) },
                 onIconClick = { onToggleSelect(item) },
@@ -385,6 +395,9 @@ private fun FolderGrid(
     val hasParent = folder.path != "/"
     val offset = if (hasParent) 1 else 0
     val saved = scrollMemory[folder.path]
+    val hasApkInDir = remember(folder.path, folder.items) {
+        folder.items.any { !it.isDirectory && (it.name.endsWith(".apk", ignoreCase = true) || it.name.endsWith(".apk.1", ignoreCase = true)) }
+    }
     val cameFromIndex = folder.cameFrom?.let { from -> folder.items.indexOfFirst { it.path == from } } ?: -1
     val gridState = rememberLazyGridState(
         initialFirstVisibleItemIndex = saved?.first ?: (cameFromIndex + offset - 2).coerceAtLeast(0),
@@ -441,7 +454,7 @@ private fun FolderGrid(
                 item(key = PARENT_KEY, contentType = PARENT_KEY) { ParentTile(onClick = onUp, look = links.parent()) }
             }
             if (folder.items.isEmpty()) {
-                item(key = "empty", contentType = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyFolder(folder.error) }
+                item(key = "empty", contentType = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyFolder(folder.error, folder.path, onOpen) }
             }
             items(folder.items, key = { it.path }, contentType = { "file" }) { item ->
                 FileTile(
@@ -450,7 +463,8 @@ private fun FolderGrid(
                     selecting = selecting,
                     flashKey = if (item.path in flash.paths) flash.seq else 0,
                     flashPulses = flash.pulses,
-                    showThumbnail = !folder.viaRoot && !RemoteUri.isRemote(folder.path),
+                    showThumbnail = !RemoteUri.isRemote(folder.path),
+                    hasApkInDir = hasApkInDir,
                     onClick = { if (selecting) onToggleSelect(item) else onOpen(item) },
                     onLongClick = { onItemMenu(item) },
                     onIconClick = { onToggleSelect(item) },
@@ -602,12 +616,69 @@ private fun PathHeader(
 }
 
 @Composable
-private fun EmptyFolder(error: String?) {
+private fun EmptyFolder(
+    error: String?,
+    path: String,
+    onOpen: (FileItem) -> Unit,
+) {
+    val context = LocalContext.current
+    val settings = LocalSettings.current
+    val restricted = error == RESTRICTED_ANDROID_DIR ||
+        (isRestrictedAndroidDir(path) && !settings.rootAccess && !settings.shizukuAccess)
     val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 32.dp)
-    if (error != null) {
-        ExpressiveEmptyState(error, modifier, icon = Icons.Rounded.FolderOff, tone = ArtTone.ERROR, maxHero = 120.dp, shapes = HeroShapes.alert)
-    } else {
-        ExpressiveEmptyState(stringResource(R.string.explorer_empty_folder), modifier, art = Art.EMPTY_FOLDER, maxHero = 148.dp)
+    when {
+        restricted -> {
+            val ownDirs = remember(path) { ownAppDirsInRestricted(context, path) }
+            ExpressiveEmptyState(
+                title = stringResource(R.string.explorer_restricted_dir_title),
+                modifier = modifier,
+                art = Art.WARNING,
+                body = stringResource(R.string.explorer_restricted_dir_body),
+                maxHero = 168.dp,
+                tintArt = false,
+                tone = ArtTone.ERROR,
+                action = if (ownDirs.isEmpty()) null else {
+                    {
+                        Column(
+                            Modifier.fillMaxWidth().padding(top = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                stringResource(R.string.explorer_restricted_own_dirs),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 4.dp),
+                            )
+                            ownDirs.forEach { dir ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable(onClickLabel = dir.name) { onOpen(dir) }
+                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.FolderOff,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        dir.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+            )
+        }
+        error != null -> ExpressiveEmptyState(error, modifier, icon = Icons.Rounded.FolderOff, tone = ArtTone.ERROR, maxHero = 120.dp, shapes = HeroShapes.alert)
+        else -> ExpressiveEmptyState(stringResource(R.string.explorer_empty_folder), modifier, art = Art.EMPTY_FOLDER, maxHero = 148.dp)
     }
 }
 

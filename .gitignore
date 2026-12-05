@@ -1,7 +1,11 @@
+.android/
 .gradle/
 .kotlin/
+.git/
 /build/
 /app/build/
+/docs/changes/
+/docs/routing/
 captures/
 .externalNativeBuild/
 .cxx/
@@ -16,6 +20,5 @@ __pycache__/
 /*.keystore
 /*.apk
 
-app/src/main/jniLibs/
 native/target/
 native/third_party/pdfium/linux-x64/

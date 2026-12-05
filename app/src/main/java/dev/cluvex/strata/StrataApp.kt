@@ -1,5 +1,6 @@
 package dev.cluvex.strata
 
+import dev.cluvex.strata.core.util.primaryLocale
 import android.app.Application
 import android.os.Build
 import coil3.ImageLoader
@@ -15,6 +16,7 @@ import dev.cluvex.strata.core.media.ApkIconKeyer
 import dev.cluvex.strata.core.remote.SafFileSystem
 import dev.cluvex.strata.core.root.RootManager
 import dev.cluvex.strata.core.shizuku.ShizukuManager
+import dev.cluvex.strata.core.dhizuku.DhizukuBridge
 import dev.cluvex.strata.core.sound.SoundPoolDevice
 import dev.cluvex.strata.core.sound.UiSounds
 import dev.cluvex.strata.core.util.Formatters
@@ -26,13 +28,17 @@ class StrataApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        dev.cluvex.strata.core.text.StgxRegistry.reload(this)
         AppLocales.install(this)
-        Formatters.locale = resources.configuration.locales[0]
+        Formatters.locale = resources.configuration.primaryLocale()
         Vault.init(filesDir, cacheDir)
+        runCatching { java.io.File(filesDir, "home").mkdirs() }
+        dev.cluvex.strata.core.data.PasswordStore.init(filesDir)
         AppLock.track(this)
         RootManager.init(this)
         SafFileSystem.appContext = this
         runCatching { ShizukuManager.init(this) }
+        runCatching { DhizukuBridge.init(this) }
         runCatching { UiSounds.device = SoundPoolDevice(this).also { it.trackActivities(this) } }
     }
 

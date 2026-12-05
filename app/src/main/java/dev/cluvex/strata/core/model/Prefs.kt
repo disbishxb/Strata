@@ -43,6 +43,10 @@ enum class StartFolder(@StringRes val label: Int) {
 data class BehaviorPrefs(
     val startFolder: StartFolder = StartFolder.HOME,
     val startPath: String = "",
+    val leftStart: StartFolder? = null,
+    val leftPath: String = "",
+    val rightStart: StartFolder? = null,
+    val rightPath: String = "",
     val doubleBackToExit: Boolean = true,
     val iconTapSelects: Boolean = true,
     val keepScreenOnTasks: Boolean = false,
@@ -58,6 +62,11 @@ enum class ConflictChoice(@StringRes val label: Int) {
 data class OperationPrefs(
     val conflict: ConflictChoice = ConflictChoice.ASK,
     val keepModifiedTime: Boolean = true,
+)
+
+data class BackupPrefs(
+    val enabled: Boolean = false,
+    val timestamped: Boolean = true,
 )
 
 enum class LockDelay(val seconds: Int, @StringRes val label: Int) {

@@ -164,6 +164,11 @@
     <string name="markdown_anchor_unsupported">پیوندهای درون صفحه هنوز پشتیبانی نمی‌شوند</string>
     <string name="markdown_link_unsupported">این پیوند باز نمی‌شود: \u2068%1$s\u2069</string>
     <string name="markdown_preview">پیش‌نمایش مارک‌داون</string>
+    <string name="markdown_outline">فهرست</string>
+    <string name="markdown_outline_empty">هیچ سرعنوانی نیست</string>
+    <string name="markdown_text_size">اندازه متن</string>
+    <string name="markdown_text_smaller">کوچک‌تر</string>
+    <string name="markdown_text_larger">بزرگ‌تر</string>
     <string name="markdown_open_in_editor">باز کردن در ویرایشگر</string>
     <string name="markdown_remote_image">تصویر راه‌دور (بارگذاری نشد)</string>
     <string name="markdown_too_large">برای پیش‌نمایش بیش از حد بزرگ است (%1$d مگابایت) — آن را در ویرایشگر باز کنید</string>

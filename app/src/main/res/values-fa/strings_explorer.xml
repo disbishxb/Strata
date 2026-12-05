@@ -11,6 +11,7 @@
     <string name="explorer_refresh_both">تازه‌سازی هر دو پنل</string>
     <string name="explorer_jump_to_path_more">رفتن به مسیر…</string>
     <string name="explorer_jump_to_path">رفتن به مسیر</string>
+    <string name="explorer_strata_home">پوشه اصلی Strata</string>
     <string name="explorer_mount_rw">مونت کردن \u200E%1$s\u200E با دسترسی خواندن و نوشتن</string>
     <string name="explorer_mount_ro">مونت کردن \u200E%1$s\u200E به‌صورت فقط‌خواندنی</string>
     <string name="explorer_ssh_here">ترمینال SSH در اینجا</string>
@@ -236,12 +237,25 @@
     <string name="explorer_conflict_replace">جایگزینی (پوشه‌ها ادغام می‌شوند)</string>
     <string name="explorer_checksums">چک‌سام‌ها</string>
     <string name="explorer_computing">در حال محاسبه…</string>
-    <string name="explorer_checksum_native">کتابخانه بومی</string>
-    <string name="explorer_checksum_unavailable">در دسترس نیست</string>
+    <string name="explorer_checksum_verify">بررسی</string>
+    <string name="explorer_checksum_match">مطابق با \u2068%1$s\u2069</string>
+    <string name="explorer_checksum_no_match">مطابقت ندارد</string>
     <string name="explorer_drop_on_folder">روی یک پوشه رها کنید</string>
     <string name="explorer_up_one_folder">یک پوشه بالاتر</string>
     <string name="explorer_drop_into">به داخل \u2068%1$s\u2069</string>
     <string name="explorer_incoming_hidden">\u200FStrata محل ذخیره‌ی \u2068%1$s\u2069 را نمی‌بیند</string>
     <string name="explorer_incoming_save">ذخیره در Download</string>
     <string name="explorer_incoming_unreadable">برنامه‌ی دیگر اجازه‌ی خواندن این فایل را نداد</string>
+    <string name="explorer_merge_split_failed">ادغام بخش‌های تقسیم‌شده ناموفق بود: %1$s</string>
+    <string name="explorer_regex_suffix">(regex)</string>
+    <string name="explorer_restricted_dir_title">دسترسی ندارید</string>
+    <string name="explorer_restricted_dir_body">دسترسی Root یا Shizuku را بدهید</string>
+    <string name="explorer_restricted_own_dirs">پوشه خصوصی ما</string>
+    <string name="explorer_restore_backup">بازیابی نسخه پشتیبان</string>
+    <string name="explorer_rename_conflict_title">نام از قبل وجود دارد</string>
+    <string name="explorer_rename_conflict_message">«%1$s» از قبل وجود دارد. روش ادامه را انتخاب کنید.</string>
+    <string name="explorer_rename_conflict_swap">جابه‌جایی نام دو فایل</string>
+    <string name="explorer_rename_conflict_delete">حذف فایل موجود</string>
+    <string name="explorer_rename_conflict_backup">نگه‌داشتن فایل موجود به‌عنوان پشتیبان</string>
+    <string name="explorer_rename_backup_failed">ایجاد نسخه پشتیبان ممکن نشد</string>
 </resources>

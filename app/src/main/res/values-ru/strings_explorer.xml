@@ -11,6 +11,7 @@
     <string name="explorer_refresh_both">Обновить обе панели</string>
     <string name="explorer_jump_to_path_more">Перейти по пути…</string>
     <string name="explorer_jump_to_path">Перейти по пути</string>
+    <string name="explorer_strata_home">Домашняя папка Strata</string>
     <string name="explorer_mount_rw">Смонтировать %1$s для чтения и записи</string>
     <string name="explorer_mount_ro">Смонтировать %1$s только для чтения</string>
     <string name="explorer_ssh_here">SSH-терминал здесь</string>
@@ -260,12 +261,25 @@
     <string name="explorer_conflict_replace">Заменить (папки объединяются)</string>
     <string name="explorer_checksums">Контрольные суммы</string>
     <string name="explorer_computing">Вычисление…</string>
-    <string name="explorer_checksum_native">Нативная библиотека</string>
-    <string name="explorer_checksum_unavailable">недоступна</string>
+    <string name="explorer_checksum_verify">Проверка</string>
+    <string name="explorer_checksum_match">Совпадает: %1$s</string>
+    <string name="explorer_checksum_no_match">Не совпадает</string>
     <string name="explorer_drop_on_folder">Отпустите над папкой</string>
     <string name="explorer_up_one_folder">На уровень выше</string>
     <string name="explorer_drop_into">В %1$s</string>
     <string name="explorer_incoming_hidden">Strata не видит, где хранится %1$s</string>
     <string name="explorer_incoming_save">Сохранить в Download</string>
     <string name="explorer_incoming_unreadable">Другое приложение не дало прочитать этот файл</string>
+    <string name="explorer_merge_split_failed">Не удалось объединить части: %1$s</string>
+    <string name="explorer_regex_suffix">(regex)</string>
+    <string name="explorer_restricted_dir_title">Нет доступа</string>
+    <string name="explorer_restricted_dir_body">Предоставьте доступ Root или Shizuku</string>
+    <string name="explorer_restricted_own_dirs">Наша приватная папка</string>
+    <string name="explorer_restore_backup">Восстановить копию</string>
+    <string name="explorer_rename_conflict_title">Имя уже занято</string>
+    <string name="explorer_rename_conflict_message">«%1$s» уже существует. Выберите действие.</string>
+    <string name="explorer_rename_conflict_swap">Поменять файлы именами</string>
+    <string name="explorer_rename_conflict_delete">Удалить существующий файл</string>
+    <string name="explorer_rename_conflict_backup">Сохранить существующий файл как копию</string>
+    <string name="explorer_rename_backup_failed">Не удалось создать копию</string>
 </resources>

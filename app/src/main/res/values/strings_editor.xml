@@ -166,6 +166,11 @@
     <string name="markdown_anchor_unsupported">Links within the page aren\'t supported yet</string>
     <string name="markdown_link_unsupported">This link can\'t be opened: %1$s</string>
     <string name="markdown_preview">Markdown preview</string>
+    <string name="markdown_outline">Outline</string>
+    <string name="markdown_outline_empty">No headings</string>
+    <string name="markdown_text_size">Text size</string>
+    <string name="markdown_text_smaller">Smaller</string>
+    <string name="markdown_text_larger">Larger</string>
     <string name="markdown_open_in_editor">Open in editor</string>
     <string name="markdown_remote_image">Remote image (not loaded)</string>
     <string name="markdown_too_large">Too large to preview (%1$d MB) — open it in the editor</string>

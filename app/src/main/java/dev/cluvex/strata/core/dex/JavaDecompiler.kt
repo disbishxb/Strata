@@ -8,6 +8,8 @@ import dev.cluvex.strata.core.i18n.trPlural
 import jadx.api.JadxArgs
 import jadx.api.JadxDecompiler
 import jadx.api.JavaClass
+import jadx.api.security.JadxSecurityFlag
+import jadx.api.security.impl.JadxSecurity
 import jadx.core.dex.instructions.args.ArgType
 import java.io.File
 import java.io.IOException
@@ -25,6 +27,7 @@ object JavaDecompiler {
             isShowInconsistentCode = true
             isSkipResources = true
             isDebugInfo = false
+            setSecurity(JadxSecurity(JadxSecurityFlag.all().minus(JadxSecurityFlag.SECURE_XML_PARSER)))
             configure()
         }
         return JadxDecompiler(args)

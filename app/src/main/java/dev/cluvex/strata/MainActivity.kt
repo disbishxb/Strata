@@ -1,5 +1,6 @@
 package dev.cluvex.strata
 
+import dev.cluvex.strata.core.util.primaryLocale
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -84,8 +85,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         DeviceAuth.attach(this)
-        Formatters.locale = resources.configuration.locales[0]
-        L10n.source = AndroidStrings(applicationContext.createConfigurationContext(resources.configuration))
+        Formatters.locale = resources.configuration.primaryLocale()
 
         val settingsRepo = SettingsRepository(applicationContext)
         val startPath = if (BuildConfig.DEBUG) intent?.getStringExtra(EXTRA_PATH) else null

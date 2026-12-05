@@ -1,5 +1,6 @@
 package dev.cluvex.strata.feature.open
 
+import androidx.compose.ui.res.painterResource
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -71,6 +72,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.model.FileItem
+import dev.cluvex.strata.core.text.StgxIcons
+import dev.cluvex.strata.core.text.StgxRegistry
+import dev.cluvex.strata.ui.theme.KindPalette
+import androidx.compose.ui.graphics.luminance
+import dev.cluvex.strata.ui.LocalSettings
 import dev.cluvex.strata.core.open.OpenAs
 import dev.cluvex.strata.core.open.OpenResolver
 import dev.cluvex.strata.core.open.OpenTarget
@@ -152,11 +158,31 @@ fun OpenWithDialog(
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
+                val drawable = StgxIcons.drawableOfFile(item.name)
+                val stgxBitmap = if (drawable == null) StgxIcons.bitmapOfExtension(item.extension) else null
+                val stgxIcon = if (drawable == null && stgxBitmap == null) StgxIcons.vectorOfExtension(item.extension) else null
+
                 Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
+                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(getIconBackground(item, MaterialTheme.colorScheme)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(FileKinds.of(item).icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    if (drawable != null) {
+                        Icon(
+                            painter = painterResource(drawable!!),
+                            contentDescription = null,
+                            tint = getIconForeground(item, MaterialTheme.colorScheme),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    } else if (stgxBitmap != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = stgxBitmap, contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    } else if (stgxIcon != null) {
+                        Icon(stgxIcon, contentDescription = null, tint = getIconForeground(item, MaterialTheme.colorScheme), modifier = Modifier.size(24.dp))
+                    } else {
+                        Icon(FileKinds.of(item).icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    }
                 }
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(stringResource(R.string.open_with), style = MaterialTheme.typography.titleMedium)
@@ -286,4 +312,18 @@ private fun OpenTile(
             }
         }
     }
+}
+
+@Composable
+private fun getIconBackground(item: FileItem, colors: androidx.compose.material3.ColorScheme): androidx.compose.ui.graphics.Color {
+    val stgxColors = StgxRegistry.colorsOfExtension(item.extension)
+    val isDark = colors.background.luminance() < 0.5f
+    val customBg = if (isDark) stgxColors.second ?: stgxColors.first else stgxColors.first
+    return customBg ?: colors.secondaryContainer
+}
+
+@Composable
+private fun getIconForeground(item: FileItem, colors: androidx.compose.material3.ColorScheme): androidx.compose.ui.graphics.Color {
+    val stgxColors = StgxRegistry.colorsOfExtension(item.extension)
+    return stgxColors.third ?: colors.onSecondaryContainer
 }

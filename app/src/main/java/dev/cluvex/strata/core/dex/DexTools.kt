@@ -15,6 +15,7 @@ import dev.cluvex.strata.core.fs.FsUtil
 import dev.cluvex.strata.core.i18n.tr
 import dev.cluvex.strata.core.i18n.trPlural
 import java.io.File
+import java.nio.file.Paths
 import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -44,7 +45,7 @@ object DexTools {
             classesDir.mkdirs()
             log.step(tr(R.string.dex_step_dex2jar))
             log.info("${input.name} · ${BuildRun.size(input.length())}")
-            Dex2jar.from(input).topoLogicalSort().skipDebug(false).doTranslate(classesDir.toPath())
+            Dex2jar.from(input).topoLogicalSort().skipDebug(false).doTranslate(Paths.get(classesDir.path))
             val files = classesDir.walkTopDown().filter { it.isFile }.toList()
             log.info(trPlural(R.plurals.dex_class_files, files.size, BuildRun.number(files.size)))
             log.step(tr(R.string.build_step_write, output.name))

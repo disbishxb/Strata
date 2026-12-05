@@ -38,6 +38,12 @@ android {
                 storePassword = keystoreProperties["storePassword"] as String
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
+                enableV3Signing = true
+            }
+
+            create("legacy29") {
+                initWith(getByName("release"))
+                enableV2Signing = true
             }
         }
     }
@@ -66,6 +72,17 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".minified"
             matchingFallbacks += "release"
+        }
+        create("legacy29") {
+            initWith(getByName("release"))
+            isMinifyEnabled = true
+            isShrinkResources = true
+            matchingFallbacks += "release"
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("legacy29")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
     testBuildType = (findProperty("strata.testBuildType") as String?) ?: "debug"
@@ -115,6 +132,12 @@ android {
             excludes += "/resources/api_database.ser"
             excludes += "/LICENSE"
         }
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("legacy29")) { variant ->
+        (variant as com.android.build.api.variant.GeneratesApkBuilder).targetSdk = 29
     }
 }
 
@@ -183,6 +206,7 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.appcompat)
+    implementation(libs.zxing.core)
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
@@ -220,6 +244,7 @@ dependencies {
     implementation(libs.arsclib)
 
     implementation(libs.commons.net)
+    implementation("com.github.albfernandez:juniversalchardet:2.4.0")
     implementation(libs.dnsjava)
     implementation(libs.sshj)
 
@@ -241,6 +266,8 @@ dependencies {
     implementation(libs.libsu.nio)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    
+    implementation("io.github.iamr0s:Dhizuku-API:2.6.0")
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
@@ -262,4 +289,11 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.truth)
+
+    // Ackpine + Dhizuku plugin
+    implementation("ru.solrudev.ackpine:ackpine-core:0.25.4")
+    implementation("ru.solrudev.ackpine:ackpine-ktx:0.25.4")
+    implementation("ru.solrudev.ackpine:ackpine-dhizuku:0.25.4")
+    implementation("ru.solrudev.ackpine:ackpine-dhizuku-ktx:0.25.4")
+
 }

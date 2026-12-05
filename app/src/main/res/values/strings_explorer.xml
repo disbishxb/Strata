@@ -11,6 +11,7 @@
     <string name="explorer_refresh_both">Refresh both panes</string>
     <string name="explorer_jump_to_path_more">Jump to path…</string>
     <string name="explorer_jump_to_path">Jump to path</string>
+    <string name="explorer_strata_home">Strata home</string>
     <string name="explorer_mount_rw">Mount %1$s read-write</string>
     <string name="explorer_mount_ro">Mount %1$s read-only</string>
     <string name="explorer_ssh_here">SSH terminal here</string>
@@ -236,12 +237,25 @@
     <string name="explorer_conflict_replace">Replace (folders are merged)</string>
     <string name="explorer_checksums">Checksums</string>
     <string name="explorer_computing">Computing…</string>
-    <string name="explorer_checksum_native">Native</string>
-    <string name="explorer_checksum_unavailable">library unavailable</string>
+    <string name="explorer_checksum_verify">Verify</string>
+    <string name="explorer_checksum_match">Matches %1$s</string>
+    <string name="explorer_checksum_no_match">No match</string>
     <string name="explorer_drop_on_folder">Drop on a folder</string>
     <string name="explorer_up_one_folder">Up one folder</string>
     <string name="explorer_drop_into">Into %1$s</string>
     <string name="explorer_incoming_hidden">Strata can\'t see where %1$s is stored</string>
     <string name="explorer_incoming_save">Save to Download</string>
     <string name="explorer_incoming_unreadable">The other app didn\'t let Strata read this file</string>
+    <string name="explorer_merge_split_failed">Merging split parts failed: %1$s</string>
+    <string name="explorer_regex_suffix">(regex)</string>
+    <string name="explorer_restricted_dir_title">No permission</string>
+    <string name="explorer_restricted_dir_body">Grant Root or Shizuku access</string>
+    <string name="explorer_restricted_own_dirs">Our private folder</string>
+    <string name="explorer_restore_backup">Restore backup</string>
+    <string name="explorer_rename_conflict_title">Name already exists</string>
+    <string name="explorer_rename_conflict_message">%1$s already exists. Choose how to continue.</string>
+    <string name="explorer_rename_conflict_swap">Swap the two files</string>
+    <string name="explorer_rename_conflict_delete">Delete the existing file</string>
+    <string name="explorer_rename_conflict_backup">Keep the existing file as a backup</string>
+    <string name="explorer_rename_backup_failed">Could not create a backup</string>
 </resources>

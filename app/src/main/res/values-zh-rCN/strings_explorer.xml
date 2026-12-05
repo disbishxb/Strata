@@ -11,6 +11,7 @@
     <string name="explorer_refresh_both">刷新两个窗格</string>
     <string name="explorer_jump_to_path_more">跳转到路径…</string>
     <string name="explorer_jump_to_path">跳转到路径</string>
+    <string name="explorer_strata_home">Strata主目录</string>
     <string name="explorer_mount_rw">以读写方式挂载 %1$s</string>
     <string name="explorer_mount_ro">以只读方式挂载 %1$s</string>
     <string name="explorer_ssh_here">在此处打开 SSH 终端</string>
@@ -224,12 +225,25 @@
     <string name="explorer_conflict_replace">替换（文件夹将合并）</string>
     <string name="explorer_checksums">校验值</string>
     <string name="explorer_computing">正在计算…</string>
-    <string name="explorer_checksum_native">原生库</string>
-    <string name="explorer_checksum_unavailable">不可用</string>
+    <string name="explorer_checksum_verify">校验</string>
+    <string name="explorer_checksum_match">匹配 %1$s</string>
+    <string name="explorer_checksum_no_match">不匹配</string>
     <string name="explorer_drop_on_folder">拖放到文件夹上</string>
     <string name="explorer_up_one_folder">上一级文件夹</string>
     <string name="explorer_drop_into">放入 %1$s</string>
     <string name="explorer_incoming_hidden">Strata 无法看到 %1$s 的存储位置</string>
     <string name="explorer_incoming_save">保存到 Download</string>
     <string name="explorer_incoming_unreadable">另一个应用不允许读取此文件</string>
+    <string name="explorer_merge_split_failed">合并分卷失败：%1$s</string>
+    <string name="explorer_regex_suffix">（正则）</string>
+    <string name="explorer_restricted_dir_title">没有权限</string>
+    <string name="explorer_restricted_dir_body">请授权 Root 或 Shizuku</string>
+    <string name="explorer_restricted_own_dirs">我们的私有目录</string>
+    <string name="explorer_restore_backup">恢复备份</string>
+    <string name="explorer_rename_conflict_title">目标名称已存在</string>
+    <string name="explorer_rename_conflict_message">“%1$s”已存在，请选择处理方式。</string>
+    <string name="explorer_rename_conflict_swap">交换两个文件</string>
+    <string name="explorer_rename_conflict_delete">删除目标文件</string>
+    <string name="explorer_rename_conflict_backup">创建备份（已有文件变为 .bak）</string>
+    <string name="explorer_rename_backup_failed">无法创建备份</string>
 </resources>

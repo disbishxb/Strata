@@ -79,6 +79,8 @@ data class ArchiveOptions(
     val level: CompressionLevel = CompressionLevel.NORMAL,
     val password: CharArray? = null,
     val encryptNames: Boolean = false,
+    val splitSize: Long = 0L,
+    val context: android.content.Context? = null,
 ) {
     val encrypted: Boolean get() = password != null && password.isNotEmpty() && format.supportsPassword
 }
@@ -138,13 +140,51 @@ object ArchiveCreator {
             when (options.format) {
                 ArchiveFormat.ZIP -> if (options.encrypted) zipAes(work, dest, options, from, to) else zip(work, dest, options, from, to)
                 ArchiveFormat.SEVEN_Z -> sevenZ(work, dest, options, from, to)
-                else -> tar(work, dest, options, from, to)
+                                else -> tar(work, dest, options, from, to)
             }
         } catch (e: Throwable) {
             runCatching { FsUtil.deleteRecursively(dest, to) }
             throw e
         }
+
+        if (options.splitSize > 0 && dest.exists() && !dest.isDirectory) {
+            splitFile(dest, options.splitSize, to)
+        }
         return work.size
+    }
+
+    private suspend fun FlowCollector<OpProgress>.splitFile(source: File, chunkSize: Long, to: FileAccess) {
+        val total = source.length()
+        if (total <= chunkSize) return
+
+        val buffer = ByteArray(BUFFER)
+        var part = 1
+        var remaining = total
+
+        to.openInput(source).use { input ->
+            while (remaining > 0) {
+                currentCoroutineContext().ensureActive()
+                val suffix = String.format(".%03d", part)
+                val chunkFile = File(source.parentFile, ArchiveVolumes.partName(source.name, part))
+                val chunkAccess = to.file(chunkFile.absolutePath)
+
+                val toWrite = minOf(remaining, chunkSize)
+                var written = 0L
+
+                to.openOutput(chunkAccess).use { output ->
+                    while (written < toWrite) {
+                        val read = input.read(buffer, 0, minOf(buffer.size.toLong(), toWrite - written).toInt())
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        written += read
+                    }
+                }
+                remaining -= written
+                part++
+                emit(OpProgress.Running(source.name + suffix, total - remaining, total, part, Int.MAX_VALUE))
+            }
+        }
+        FsUtil.deleteRecursively(source, to)
     }
 
     private suspend fun FlowCollector<OpProgress>.progress(i: Int, total: Int, w: Work) {
@@ -182,7 +222,7 @@ object ArchiveCreator {
                         encryptionMethod = EncryptionMethod.AES
                         aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
                     }
-                    w.file?.let { lastModifiedFileTime = it.lastModified() }
+                                        w.file?.let { lastModifiedFileTime = it.lastModified() }
                 }
                 zos.putNextEntry(params)
                 if (!w.isDir && w.file != null) from.openInput(w.file).use { it.copyTo(zos, BUFFER) }
@@ -306,7 +346,7 @@ object ArchiveCreator {
         CompressionLevel.ULTRA -> 19
     }
 
-    private const val BUFFER = 64 * 1024
+    private const val BUFFER = 256 * 1024
 
     private class KeepOpen(private val inner: SeekableByteChannel) : SeekableByteChannel {
         override fun read(dst: ByteBuffer): Int = inner.read(dst)

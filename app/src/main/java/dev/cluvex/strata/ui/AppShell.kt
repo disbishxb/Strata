@@ -1,6 +1,21 @@
 package dev.cluvex.strata.ui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+
+import dev.cluvex.strata.core.text.StgxRegistry
+
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.HorizontalDivider
+
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import dev.cluvex.strata.feature.grammar.GrammarPage
 import android.net.Uri
 import android.os.Environment
 import androidx.activity.compose.BackHandler
@@ -10,12 +25,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -39,8 +54,13 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.documentfile.provider.DocumentFile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -49,6 +69,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,6 +87,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.i18n.tr
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,7 +97,9 @@ import dev.cluvex.strata.core.bookmarks.Bookmark
 import dev.cluvex.strata.core.bookmarks.Bookmarks
 import dev.cluvex.strata.core.data.SettingsRepository
 import dev.cluvex.strata.core.data.StrataSettings
+import dev.cluvex.strata.core.model.DrawerComponent
 import dev.cluvex.strata.core.model.FileItem
+import dev.cluvex.strata.core.media.MediaFiles
 import dev.cluvex.strata.core.open.OpenResolver
 import dev.cluvex.strata.core.open.OpenTarget
 import dev.cluvex.strata.core.open.Opener
@@ -81,6 +107,7 @@ import dev.cluvex.strata.core.permission.rememberStorageAccessState
 import dev.cluvex.strata.core.remote.RemoteConnection
 import dev.cluvex.strata.core.remote.RemoteUri
 import dev.cluvex.strata.core.root.RootManager
+import dev.cluvex.strata.core.shizuku.ShizukuManager
 import dev.cluvex.strata.core.util.Formatters
 import dev.cluvex.strata.core.util.IntentUtils
 import dev.cluvex.strata.feature.apk.ApkDialog
@@ -97,6 +124,7 @@ import dev.cluvex.strata.feature.arsc.ArscEditorScreen
 import dev.cluvex.strata.feature.color.ColorPickerScreen
 import dev.cluvex.strata.feature.compare.CompareScreen
 import dev.cluvex.strata.feature.dex.DexScreen
+import dev.cluvex.strata.feature.drawerbox.DrawerBoxScreen
 import dev.cluvex.strata.feature.editor.TextEditorScreen
 import dev.cluvex.strata.feature.explorer.ExplorerScreen
 import dev.cluvex.strata.feature.explorer.ExplorerViewModel
@@ -119,8 +147,11 @@ import dev.cluvex.strata.feature.settings.SettingsPage
 import dev.cluvex.strata.feature.settings.SettingsScreen
 import dev.cluvex.strata.feature.settings.ToolbarTab
 import dev.cluvex.strata.feature.share.ShareScreen
+import dev.cluvex.strata.feature.termux.CommandRunnerScreen
 import dev.cluvex.strata.feature.termux.LanguagesScreen
+import dev.cluvex.strata.feature.termux.TermuxViewModel
 import dev.cluvex.strata.feature.trash.RecycleBinScreen
+import dev.cluvex.strata.ui.expressive.ExpressiveDialog
 import dev.cluvex.strata.ui.drawer.DrawerActions
 import dev.cluvex.strata.ui.drawer.StrataDrawerContent
 import java.io.File
@@ -129,6 +160,10 @@ import dev.cluvex.strata.ui.expressive.ExpressiveHero
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialog
 
 sealed interface Route {
     data object Files : Route
@@ -140,11 +175,11 @@ sealed interface Route {
     data class NinePatch(val path: String) : Route
     data class Hex(val path: String) : Route
     data class Search(val root: String) : Route
-    data class ApkInfo(val path: String) : Route
-    data class Archive(val path: String) : Route
-    data class Image(val path: String) : Route
-    data class Video(val path: String) : Route
-    data class Font(val path: String) : Route
+    data class ApkInfo(val path: String, val originalPath: String? = null) : Route
+    data class Archive(val path: String, val originalPath: String? = null) : Route
+    data class Image(val item: FileItem) : Route
+    data class Video(val item: FileItem) : Route
+    data class Font(val item: FileItem) : Route
     data class Pdf(val path: String?, val uri: String?, val external: Boolean = false) : Route
     data object Apps : Route
     data object Remote : Route
@@ -152,18 +187,22 @@ sealed interface Route {
     data object ColorPicker : Route
     data object SigningKeys : Route
     data object Plugins : Route
+    data object Grammar : Route
     data object Share : Route
-    data class Dex(val path: String) : Route
+    data object CommandRunner : Route
+    data object DrawerBox : Route
+    data class Dex(val path: String, val originalPath: String? = null) : Route
     data class Compare(val left: String, val right: String) : Route
     data class Arsc(val path: String, val entry: String?) : Route
 }
 
 private sealed interface OpenDialog {
+    data class StgxAction(val path: String) : OpenDialog
     data class Apk(val path: String) : OpenDialog
     data class SplitInstall(val path: String) : OpenDialog
     data class OpenWith(val item: FileItem) : OpenDialog
-    data class SignApk(val item: FileItem) : OpenDialog
-    data class Music(val path: String) : OpenDialog
+    data class SignApk(val item: FileItem, val originalDir: String?, val originalName: String?) : OpenDialog
+    data class Music(val item: FileItem) : OpenDialog
     data class ImportKey(val path: String) : OpenDialog
 }
 
@@ -174,13 +213,13 @@ private class ShellActions(
     val openFile: (FileItem) -> Unit,
     val openWith: (FileItem) -> Unit,
     val openWithOpener: (FileItem, Opener) -> Unit,
-    val signApk: (FileItem) -> Unit,
+    val signApk: (FileItem, String?) -> Unit,
     val locate: (folder: String, reveal: String?) -> Unit,
     val finish: () -> Unit,
     val openVault: () -> Unit = {},
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AppShell(
     settings: StrataSettings,
@@ -212,6 +251,7 @@ fun AppShell(
     val route = stack.route
     var visitedOtherRoute by remember { mutableStateOf(false) }
     var openDialog by remember { mutableStateOf<OpenDialog?>(null) }
+    val termuxVm: TermuxViewModel = viewModel()
     val snackbar = remember { SnackbarHostState() }
     val saveable = rememberSaveableStateHolder()
     val motion = MaterialTheme.motionScheme
@@ -249,6 +289,72 @@ fun AppShell(
         }
     }
 
+    val currentRoute by rememberUpdatedState(route)
+    var firstResume by remember { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        var listening = false
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
+                if (currentRoute != Route.Files) return
+                when (intent?.action) {
+                    Intent.ACTION_PACKAGE_ADDED,
+                    Intent.ACTION_PACKAGE_REMOVED,
+                    Intent.ACTION_PACKAGE_REPLACED,
+                    Intent.ACTION_MEDIA_MOUNTED,
+                    Intent.ACTION_MEDIA_UNMOUNTED,
+                    Intent.ACTION_MEDIA_EJECT,
+                    Intent.ACTION_MEDIA_SCANNER_FINISHED,
+                    -> vm.refreshAll()
+                    else -> {}
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_MEDIA_MOUNTED)
+            addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+            addAction(Intent.ACTION_MEDIA_EJECT)
+            addAction(Intent.ACTION_MEDIA_SCANNER_FINISHED)
+            addDataScheme("package")
+            addDataScheme("file")
+        }
+        fun startListening() {
+            if (listening) return
+            listening = true
+            runCatching {
+                ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            }
+        }
+        fun stopListening() {
+            if (!listening) return
+            listening = false
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    startListening()
+                    if (firstResume) {
+                        firstResume = false
+                    } else if (currentRoute == Route.Files) {
+                        vm.refreshAll()
+                        vm.checkRemoteEdits()
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE -> stopListening()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            stopListening()
+        }
+    }
+
     fun message(text: String) {
         scope.launch { snackbar.showSnackbar(text) }
     }
@@ -263,10 +369,10 @@ fun AppShell(
             Opener.NINE_PATCH_EDITOR -> stack.push(Route.NinePatch(item.path))
             Opener.SIGNING_KEY -> openDialog = OpenDialog.ImportKey(item.path)
             Opener.HEX_EDITOR -> stack.push(Route.Hex(item.path))
-            Opener.IMAGE_VIEWER -> stack.push(Route.Image(item.path))
-            Opener.VIDEO_PLAYER -> stack.push(Route.Video(item.path))
-            Opener.MUSIC_PLAYER -> openDialog = OpenDialog.Music(item.path)
-            Opener.FONT_VIEWER -> stack.push(Route.Font(item.path))
+            Opener.IMAGE_VIEWER -> stack.push(Route.Image(item))
+            Opener.VIDEO_PLAYER -> stack.push(Route.Video(item))
+            Opener.MUSIC_PLAYER -> openDialog = OpenDialog.Music(item)
+            Opener.FONT_VIEWER -> stack.push(Route.Font(item))
             Opener.PDF_READER -> stack.push(Route.Pdf(item.path, null))
             Opener.DEX_EDITOR -> stack.push(Route.Dex(item.path))
             Opener.ARSC_EDITOR -> stack.push(Route.Arsc(item.path, null))
@@ -274,6 +380,10 @@ fun AppShell(
     }
 
     fun openFile(item: FileItem) {
+        if (item.extension == "stgx") {
+            openDialog = OpenDialog.StgxAction(item.path)
+            return
+        }
         when (val target = OpenResolver.resolve(item, settings.openDefaults)) {
             null -> openDialog = OpenDialog.OpenWith(item)
             is OpenTarget.BuiltIn -> openWith(item, target.opener)
@@ -295,7 +405,13 @@ fun AppShell(
         openFile = { openFile(it) },
         openWith = { openDialog = OpenDialog.OpenWith(it) },
         openWithOpener = { item, opener -> openWith(item, opener) },
-        signApk = { openDialog = OpenDialog.SignApk(it) },
+        signApk = { item, original ->
+            openDialog = OpenDialog.SignApk(
+                item,
+                original?.let { File(it).parent } ?: item.parentPath,
+                original?.let { File(it).name } ?: item.name,
+            )
+        },
         locate = { folder, reveal -> locate(folder, reveal) },
         finish = onIncomingDone,
         openVault = {
@@ -307,7 +423,7 @@ fun AppShell(
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
     BackHandler(
         enabled = route == Route.Settings || route is Route.Customize || route == Route.RecycleBin || route is Route.Search || route is Route.ApkInfo ||
-            route == Route.ColorPicker,
+            route == Route.ColorPicker || route == Route.DrawerBox || route == Route.Grammar,
     ) {
         stack.pop()
     }
@@ -335,6 +451,7 @@ fun AppShell(
                     rootMode = settings.rootAccess,
                     bookmarks = sidebarBookmarks,
                     storages = storages,
+            drawerBox = settings.drawerBox,
                     open = drawerState.targetValue == DrawerValue.Open,
                     closed = drawerState.currentValue == DrawerValue.Closed && drawerState.targetValue == DrawerValue.Closed,
                     actions = DrawerActions(
@@ -358,11 +475,14 @@ fun AppShell(
                         onColorPicker = { push(Route.ColorPicker) },
                         onSigningKeys = { push(Route.SigningKeys) },
                         onPlugins = { push(Route.Plugins) },
+                        onGrammar = { push(Route.Grammar) },
                         onVault = {
                             vm.openVault()
                             scope.launch { drawerState.close() }
                             stack.clear()
                         },
+                        onCommandRunner = { push(Route.CommandRunner) },
+                        onDrawerBox = { push(Route.DrawerBox) },
                     ),
                 )
             }
@@ -409,7 +529,7 @@ fun AppShell(
                     saveable.SaveableStateProvider(entry.key) {
                         CompositionLocalProvider(LocalViewModelStoreOwner provides entry) {
                             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                                Screen(entry.route, settings, settingsRepo, vm, actions)
+                                Screen(entry.route, settings, settingsRepo, vm, termuxVm, actions)
                             }
                         }
                     }
@@ -424,16 +544,104 @@ fun AppShell(
         installWithRoot = settings.installWithRoot,
         verifyFirst = settings.verifyBeforeInstall,
     )
+
     when (val d = openDialog) {
         null -> Unit
+        is OpenDialog.StgxAction -> {
+            var parsedGrammar by remember { mutableStateOf<dev.cluvex.strata.core.text.StgxGrammar?>(null) }
+            LaunchedEffect(d.path) {
+                withContext(Dispatchers.IO) {
+                    val text = runCatching { File(d.path).readText() }.getOrNull()
+                    if (text != null && !text.startsWith("PK")) {
+                        parsedGrammar = dev.cluvex.strata.core.text.StgxParser.parse(text).getOrNull()
+                    }
+                }
+            }
+            val g = parsedGrammar
+            val installing = g != null
+            val existing = remember(g?.id) {
+                g?.let { gg -> StgxRegistry.allEntries().firstOrNull { it.grammar.id == gg.id } }
+            }
+            ModalBottomSheet(
+                onDismissRequest = { openDialog = null },
+                sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(g?.name ?: stringResource(R.string.grammar_dialog_title), style = MaterialTheme.typography.headlineSmall)
+                    if (g != null) {
+                        Text(stringResource(R.string.grammar_id, g.id), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.grammar_supported_ext, g.extensions.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    HorizontalDivider()
+                    TextButton(onClick = { openDialog = null; stack.push(Route.Editor(d.path)) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.grammar_edit))
+                    }
+                    TextButton(onClick = { openDialog = null; stack.push(Route.Grammar) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.grammar_manage))
+                    }
+                    if (installing) {
+                        val doInstall: (Boolean) -> Unit = { overwrite ->
+                            val src = File(d.path)
+                            val dir = File(context.filesDir, "stgx_extensions").apply { mkdirs() }
+                            if (overwrite && existing != null && !existing.isBuiltIn) {
+                                existing.file?.let { runCatching { it.delete() } }
+                            }
+                            val dest = File(dir, src.name)
+                            runCatching { src.copyTo(dest, overwrite = true) }
+                            StgxRegistry.reload(context)
+                            dev.cluvex.strata.feature.editor.TextMateEngine.init(context)
+                            val msg = if (overwrite) R.string.grammar_replaced else R.string.grammar_installed
+                            message(context.getString(msg, src.name))
+                            openDialog = null
+                        }
+                        if (existing == null) {
+                            Button(
+                                onClick = { doInstall(false) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.grammar_install)) }
+                        } else {
+                            Button(
+                                onClick = { doInstall(true) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.grammar_replace)) }
+                            if (!existing.isBuiltIn) {
+                                TextButton(
+                                    onClick = {
+                                        existing.file?.let { runCatching { it.delete() } }
+                                        StgxRegistry.reload(context)
+                                        dev.cluvex.strata.feature.editor.TextMateEngine.init(context)
+                                        message(context.getString(R.string.grammar_uninstalled, existing.grammar.name))
+                                        openDialog = null
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.grammar_uninstall_existing), color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { openDialog = null }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.grammar_cancel))
+                    }
+                }
+            }
+        }
         is OpenDialog.Apk -> ApkDialog(
             path = d.path,
             policy = policy,
             actions = ApkDialogActions(
-                onView = { stack.push(Route.Archive(d.path)) },
-                onSign = { openDialog = OpenDialog.SignApk(FileItem.of(File(d.path))) },
-                onDetails = { openDialog = null; stack.push(Route.ApkInfo(d.path)) },
-                onDexTools = { openDialog = null; stack.push(Route.Dex(d.path)) },
+                onView = { p, original -> stack.push(Route.Archive(p, original)) },
+                onSign = { readable, original -> openDialog = OpenDialog.SignApk(FileItem.of(File(readable)), File(original).parent, File(original).name) },
+                onDetails = { p, original -> openDialog = null; stack.push(Route.ApkInfo(p, original)) },
+                onDexTools = { p, original -> openDialog = null; stack.push(Route.Dex(p, original)) },
                 onGoTo = { folder, reveal -> locate(folder, reveal) },
                 onMessage = ::message,
             ),
@@ -465,13 +673,13 @@ fun AppShell(
             onDismiss = { openDialog = null },
         )
         is OpenDialog.Music -> MusicPlayerSheet(
-            path = d.path,
+            item = d.item,
             showHidden = settings.showHidden,
             onDismiss = { openDialog = null },
         )
         is OpenDialog.SignApk -> SignApkDialog(
             item = d.item,
-            onConfirm = { request -> vm.signApk(d.item, request); openDialog = null },
+            onConfirm = { request -> vm.signApk(d.item, request, d.originalDir, d.originalName); openDialog = null },
             onDismiss = { openDialog = null },
         )
         is OpenDialog.ImportKey -> ImportKeyDialog(d.path) { result ->
@@ -487,6 +695,7 @@ private fun Screen(
     settings: StrataSettings,
     settingsRepo: SettingsRepository,
     vm: ExplorerViewModel,
+    termuxVm: TermuxViewModel,
     actions: ShellActions,
 ) {
     when (r) {
@@ -544,35 +753,37 @@ private fun Screen(
             rootEnabled = settings.rootAccess,
             onBack = actions.pop,
             onEdit = { actions.push(Route.Editor(r.path)) },
-            onOpenLocal = { p ->
-                if (File(p).extension.lowercase() in OpenResolver.markdown) actions.push(Route.Markdown(p)) else actions.openFile(FileItem.of(File(p)))
+            onOpenLocal = { item ->
+                if (File(item.path).extension.lowercase() in OpenResolver.markdown) actions.push(Route.Markdown(item.path)) else actions.openFile(item)
             },
         )
         is Route.Hex -> HexEditorScreen(path = r.path, onBack = actions.pop, rootEnabled = settings.rootAccess)
         is Route.ApkInfo -> ApkInfoScreen(
             path = r.path,
             onBack = actions.pop,
-            onSign = { actions.signApk(FileItem.of(File(r.path))) },
+            onSign = { actions.signApk(FileItem.of(File(r.path)), r.originalPath) },
         )
         is Route.Archive -> ArchiveScreen(
             path = r.path,
+            originalPath = r.originalPath,
             otherPaneDir = vm.state.value.let { it.pane(it.inactive).path },
+            conflictChoice = settings.operations.conflict,
             actions = ArchiveActions(
                 onBack = actions.pop,
-                onOpenFile = { file -> actions.openFile(FileItem.of(file)) },
-                onSignApk = { p -> actions.signApk(FileItem.of(File(p))) },
+                onOpenFile = { item -> actions.openFile(item) },
+                onSignApk = { p -> actions.signApk(FileItem.of(File(p)), null) },
                 onLocate = actions.locate,
                 onOpenArsc = { archive, entry -> actions.push(Route.Arsc(archive, entry)) },
             ),
         )
         is Route.Image -> ImageViewerScreen(
-            path = r.path,
+            item = r.item,
             showHidden = settings.showHidden,
             onBack = actions.pop,
             onOpenWith = actions.openWith,
         )
-        is Route.Video -> VideoPlayerScreen(path = r.path, showHidden = settings.showHidden, onBack = actions.pop)
-        is Route.Font -> FontViewerScreen(path = r.path, onBack = actions.pop)
+        is Route.Video -> VideoPlayerScreen(item = r.item, showHidden = settings.showHidden, onBack = actions.pop)
+        is Route.Font -> FontViewerScreen(item = r.item, onBack = actions.pop)
         is Route.Pdf -> PdfReaderScreen(
             source = ReaderSource(r.path, r.uri),
             rootEnabled = settings.rootAccess,
@@ -581,16 +792,17 @@ private fun Screen(
         )
         is Route.Dex -> DexScreen(
             path = r.path,
+            originalPath = r.originalPath,
             onBack = actions.pop,
             onLocate = actions.locate,
-            onSignApk = { p -> actions.signApk(FileItem.of(File(p))) },
+            onSignApk = { p -> actions.signApk(FileItem.of(File(p)), null) },
         )
         is Route.Arsc -> ArscEditorScreen(
             path = r.path,
             entry = r.entry,
             rootEnabled = settings.rootAccess,
             onBack = actions.pop,
-            onSignApk = { p -> actions.signApk(FileItem.of(File(p))) },
+            onSignApk = { p -> actions.signApk(FileItem.of(File(p)), null) },
         )
         is Route.Compare -> CompareScreen(
             leftPath = r.left,
@@ -603,6 +815,7 @@ private fun Screen(
         Route.Share -> ShareScreen(
             currentFolder = vm.state.value.let { it.pane(it.active).path }.takeUnless { RemoteUri.isRemote(it) }
                 ?: android.os.Environment.getExternalStorageDirectory().path,
+            privileged = settings.rootAccess || settings.shizukuAccess || RootManager.isGranted || ShizukuManager.isReady,
             onBack = actions.pop,
         )
         Route.SigningKeys -> SigningKeysScreen(
@@ -611,7 +824,37 @@ private fun Screen(
             onBack = actions.pop,
             onLocate = actions.locate,
         )
+        Route.CommandRunner -> {
+            val explorer by vm.state.collectAsStateWithLifecycle()
+            CommandRunnerScreen(
+                termux = termuxVm,
+                explorer = explorer,
+                onBack = { actions.pop(); termuxVm.clearCommandResult() },
+            )
+        }
+
         Route.Plugins -> PluginsScreen(onBack = actions.pop)
+        Route.Grammar -> GrammarPage(onBack = actions.pop)
+        Route.DrawerBox -> {
+            val s2 = rememberCoroutineScope()
+            DrawerBoxScreen(
+                settings = settings,
+                onOpen = { component ->
+                    when (component) {
+                        DrawerComponent.LANGUAGES -> actions.push(Route.Languages)
+                        DrawerComponent.RUN_COMMAND -> actions.push(Route.CommandRunner)
+                        DrawerComponent.APPS -> actions.push(Route.Apps)
+                        DrawerComponent.COLOR_PICKER -> actions.push(Route.ColorPicker)
+                        DrawerComponent.SIGNING_KEYS -> actions.push(Route.SigningKeys)
+                        DrawerComponent.PLUGINS -> actions.push(Route.Plugins)
+                        DrawerComponent.GRAMMAR -> actions.push(Route.Grammar)
+                        DrawerComponent.DRAWER_BOX -> actions.push(Route.DrawerBox)
+                    }
+                },
+                onRelease = { component -> s2.launch { settingsRepo.toggleDrawerComponent(component, false) } },
+                onBack = actions.pop,
+            )
+        }
         Route.Remote -> RemoteScreen(
             onBack = actions.pop,
             onOpenLocalFile = { actions.openFile(FileItem.of(File(it))) },
@@ -631,13 +874,20 @@ private fun Screen(
                 ),
             )
         }
-        is Route.Search -> SearchScreen(
-            root = r.root,
-            onBack = actions.pop,
-            onOpenItem = { item ->
-                if (item.isDirectory) actions.locate(item.path, null) else actions.openFile(item)
-            },
-        )
+        is Route.Search -> {
+            val ctx = LocalContext.current
+            SearchScreen(
+                root = r.root,
+                onBack = actions.pop,
+                onOpenItem = { item ->
+                    if (item.isDirectory) actions.locate(item.path, null) else actions.openFile(item)
+                },
+                listDir = { path -> vm.listForExport(path) },
+                readFile = { item ->
+                    withContext(Dispatchers.IO) { MediaFiles.readable(File(item.path), item.access, File(ctx.cacheDir, "search")) }
+                },
+            )
+        }
     }
 }
 

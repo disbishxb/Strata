@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NoteAdd
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.West
 import androidx.compose.material.icons.rounded.LayersClear
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.Icon
@@ -109,9 +111,10 @@ class BottomBarActions(
     val onCustomize: (ToolbarTab) -> Unit = {},
     val onMoveToVault: () -> Unit = {},
     val onRestore: () -> Unit = {},
+    val onExportList: () -> Unit = {},
 )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExplorerBottomBar(
     selectionCount: Int,
@@ -233,7 +236,8 @@ private fun BrowseActions(
         add(MenuEntry(stringResource(R.string.common_new_file), Icons.AutoMirrored.Rounded.NoteAdd) { newMenu = false; more = false; a.onNewFile() })
         if (context.termux) add(MenuEntry(stringResource(R.string.explorer_new_project), Icons.Rounded.Code) { newMenu = false; more = false; a.onNewProject() })
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
         for (action in browse.zones[0]) {
             when (action) {
                 BrowseAction.PASTE -> AnimatedVisibility(
@@ -327,6 +331,7 @@ private fun SelectionAction.run(a: BottomBarActions, dual: Boolean) = when (this
     SelectionAction.PROPERTIES -> a.onProperties()
     SelectionAction.SELECT_ALL -> a.onSelectAll()
     SelectionAction.INVERT -> a.onInvert()
+    SelectionAction.EXPORT -> a.onExportList()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -340,7 +345,8 @@ private fun SelectionActions(
 ) {
     var more by remember { mutableStateOf(false) }
     val dual = context.dual
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Spacer(Modifier.width(4.dp))
         BarButton(Icons.Rounded.Close, stringResource(R.string.common_clear_selection), onClick = a.onClearSelection)
         Text(Formatters.number(count.toLong()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 2.dp))
         for (action in selection.zones[0]) {

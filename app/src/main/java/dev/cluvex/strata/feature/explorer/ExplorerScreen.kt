@@ -1,5 +1,8 @@
 package dev.cluvex.strata.feature.explorer
 
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.cluvex.strata.core.i18n.separator
 import dev.cluvex.strata.feature.vault.VaultSetupDialog
 import dev.cluvex.strata.feature.vault.VaultUnlockDialog
@@ -26,6 +29,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -70,6 +74,7 @@ import dev.cluvex.strata.core.data.sortFor
 import dev.cluvex.strata.core.model.FolderSorts
 import dev.cluvex.strata.core.archive.ArchiveFormat
 import dev.cluvex.strata.core.fs.Conflict
+import dev.cluvex.strata.core.fs.FileBackup
 import dev.cluvex.strata.core.model.FileItem
 import dev.cluvex.strata.core.open.Opener
 import dev.cluvex.strata.core.remote.RemoteProtocol
@@ -83,6 +88,9 @@ import dev.cluvex.strata.feature.explorer.dnd.DragLayer
 import dev.cluvex.strata.feature.explorer.dnd.FileDragState
 import dev.cluvex.strata.feature.explorer.dnd.LocalFileDrag
 import dev.cluvex.strata.feature.explorer.dnd.dragHost
+import dev.cluvex.strata.feature.export.ExportListDialog
+import dev.cluvex.strata.core.archive.ArchiveReader
+import dev.cluvex.strata.core.archive.ArchiveVolumes
 import dev.cluvex.strata.feature.apk.SignApkDialog
 import dev.cluvex.strata.feature.explorer.components.BatchRenameDialog
 import dev.cluvex.strata.feature.explorer.components.BookmarkActions
@@ -105,6 +113,7 @@ import dev.cluvex.strata.feature.explorer.components.SortSheet
 import dev.cluvex.strata.feature.explorer.components.SplitDialog
 import dev.cluvex.strata.feature.explorer.components.TaskOverlay
 import dev.cluvex.strata.feature.explorer.components.TransferDialog
+import dev.cluvex.strata.feature.explorer.components.RenameConflictDialog
 import dev.cluvex.strata.feature.props.PropertiesSheet
 import dev.cluvex.strata.feature.remote.HostKeyChangedDialog
 import dev.cluvex.strata.feature.remote.StoragePasswordDialog
@@ -113,9 +122,7 @@ import dev.cluvex.strata.feature.termux.NewProjectSheet
 import dev.cluvex.strata.feature.termux.ProjectRunSheet
 import dev.cluvex.strata.feature.termux.TerminalGate
 import dev.cluvex.strata.feature.termux.TermuxViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private sealed interface Dialog {
     data object None : Dialog
@@ -136,6 +143,8 @@ private sealed interface Dialog {
     data class JumpTo(val pane: Pane) : Dialog
     data class Rename(val pane: Pane, val item: FileItem) : Dialog
     data class ItemSheet(val pane: Pane, val item: FileItem) : Dialog
+    data class ExportList(val pane: Pane, val item: FileItem) : Dialog
+    data class ExportSelection(val pane: Pane, val items: List<FileItem>) : Dialog
     data class Checksum(val item: FileItem) : Dialog
     data class Properties(val items: List<FileItem>) : Dialog
     data class NewProject(val dir: String) : Dialog
@@ -161,8 +170,15 @@ fun ExplorerScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<Dialog>(Dialog.None) }
+    var pendingProperties by remember { mutableStateOf<List<FileItem>?>(null) }
     var overflow by remember { mutableStateOf(false) }
     var lastBackPress by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(pendingProperties) {
+        pendingProperties?.let { items ->
+            dialog = Dialog.Properties(items)
+            pendingProperties = null
+        }
+    }
     val rootPath = vm.rootPath
     val dual = ui.settings.dualPanePreferred
     val termux = viewModel<TermuxViewModel>().session
@@ -213,7 +229,57 @@ fun ExplorerScreen(
         }
     }
 
+    fun mergeSplitAndOpen(pane: Pane, item: FileItem, action: (FileItem) -> Unit) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val file = File(item.path)
+                val baseName = file.name.substringBeforeLast('.')
+                val parent = file.parentFile
+                if (parent != null) {
+                    val extCache = context.externalCacheDir ?: context.cacheDir
+                    val tempFile = File(extCache, baseName)
+
+                    if (!tempFile.exists() || tempFile.length() == 0L) {
+                        tempFile.outputStream().use { out ->
+                            var part = 1
+                            while (true) {
+                                val partFile = File(parent, String.format("%s.%03d", baseName, part))
+                                if (!partFile.exists()) break
+                                partFile.inputStream().use { it.copyTo(out) }
+                                part += 1
+                            }
+                        }
+                    }
+
+                    withContext(Dispatchers.Main) {
+                        val mergedItem = item.copy(
+                            name = baseName,
+                            path = tempFile.absolutePath,
+                        )
+                        action(mergedItem)
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    (appSnackbar ?: snackbar).showSnackbar(context.getString(R.string.explorer_merge_split_failed, e.message ?: ""))
+                }
+            }
+        }
+    }
+
+    fun isSplitStart(item: FileItem): Boolean =
+        ArchiveVolumes.isAnyVolume(item.name) && ArchiveVolumes.hasNextPart(File(item.path))
+
     fun handleOpen(pane: Pane, item: FileItem) {
+        if (!item.isDirectory && FileBackup.isBackup(item.name)) {
+            dialog = Dialog.Rename(pane, item)
+            return
+        }
+        if (isSplitStart(item)) {
+            mergeSplitAndOpen(pane, item) { onOpenFile(it) }
+            return
+        }
+
         when {
             item.isDirectory -> vm.open(pane, item)
             FileKinds.of(item) == FileKind.ENCRYPTED -> localOnly(item) { dialog = Dialog.Decrypt(pane, item) }
@@ -358,7 +424,7 @@ fun ExplorerScreen(
                     onDelete = { dialog = Dialog.Delete },
                     onRename = { selection.firstOrNull()?.let { dialog = Dialog.Rename(ui.active, it) } },
                     onCompress = { dialog = Dialog.CreateArchive(ui.active, selectionInOrder()) },
-                    onShare = { IntentUtils.share(context, selection) },
+                    onShare = { scope.launch { IntentUtils.share(context, selection) } },
                     onProperties = { dialog = Dialog.Properties(selection) },
                     onInvert = { vm.invertSelection(ui.active, visibleOfActive()) },
                     onBookmarks = { dialog = Dialog.Bookmarks },
@@ -390,14 +456,29 @@ fun ExplorerScreen(
                     onCustomize = onCustomize,
                     onMoveToVault = { vm.moveSelectionToVault(ui.active) },
                     onRestore = { vm.restoreFromVault(ui.active) },
+                    onExportList = {
+                        val items = selectionInOrder()
+                        if (items.isNotEmpty()) {
+                            val single = items.first()
+                            val expandable = items.size == 1 && (single.isDirectory || ArchiveReader.supports(single.name))
+                            if (expandable) {
+                                dialog = Dialog.ExportList(ui.active, single)
+                            } else {
+                                dialog = Dialog.ExportSelection(ui.active, items)
+                            }
+                        }
+                    },
                 ),
             )
         },
     ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        if (ui.activePane.loading || ui.pane(ui.inactive).loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
         Row(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -423,6 +504,7 @@ fun ExplorerScreen(
                     pane = pane,
                 )
             }
+        }
         }
     }
     }
@@ -496,7 +578,8 @@ fun ExplorerScreen(
             title = stringResource(R.string.explorer_decrypt_file),
             fileName = d.item.name,
             wrong = false,
-            onConfirm = { pw -> vm.decryptFile(d.pane, d.item, pw); dialog = Dialog.None },
+            showRemember = false,
+            onConfirm = { pw, _ -> vm.decryptFile(d.pane, d.item, pw); dialog = Dialog.None },
             onDismiss = { dialog = Dialog.None },
         )
         is Dialog.SignApk -> SignApkDialog(
@@ -507,15 +590,33 @@ fun ExplorerScreen(
         is Dialog.JumpTo -> InputDialog(
             title = stringResource(R.string.explorer_jump_to_path), label = stringResource(R.string.common_path), initial = ui.pane(d.pane).path,
             confirmText = stringResource(R.string.explorer_go), select = InputSelection.ALL, ltr = true,
+            leadingAction = {
+                TextButton(
+                    onClick = {
+                        val home = File(context.filesDir, "home").apply { mkdirs() }
+                        vm.openPath(d.pane, home.absolutePath)
+                        dialog = Dialog.None
+                    },
+                ) { Text(stringResource(R.string.explorer_strata_home)) }
+            },
             onConfirm = { vm.openPath(d.pane, it.trim()); dialog = Dialog.None },
             onDismiss = { dialog = Dialog.None },
         )
-        is Dialog.Rename -> InputDialog(
-            title = stringResource(R.string.common_rename), label = stringResource(R.string.explorer_new_name), initial = d.item.name,
-            select = if (d.item.isDirectory) InputSelection.ALL else InputSelection.BASE_NAME,
-            onConfirm = { vm.rename(d.pane, d.item, it); vm.clearSelection(d.pane); dialog = Dialog.None },
-            onDismiss = { dialog = Dialog.None },
-        )
+        is Dialog.Rename -> {
+            val restore: (@Composable () -> Unit)? =
+                if (FileBackup.isBackup(d.item.name)) {
+                    { TextButton(onClick = { vm.restoreBackup(d.pane, d.item); dialog = Dialog.None }) { Text(stringResource(R.string.explorer_restore_backup)) } }
+                } else {
+                    null
+                }
+            InputDialog(
+                title = stringResource(R.string.common_rename), label = stringResource(R.string.explorer_new_name), initial = d.item.name,
+                select = if (d.item.isDirectory) InputSelection.ALL else InputSelection.BASE_NAME,
+                leadingAction = restore,
+                onConfirm = { vm.rename(d.pane, d.item, it); vm.clearSelection(d.pane); dialog = Dialog.None },
+                onDismiss = { dialog = Dialog.None },
+            )
+        }
         is Dialog.Transfer -> Unit
         Dialog.Delete -> DeleteDialog(
             count = ui.activePane.selected.size,
@@ -559,11 +660,18 @@ fun ExplorerScreen(
                 onOpenAsText = { dialog = Dialog.None; withLocal(d.item) { onOpenWithOpener(it, Opener.TEXT_EDITOR) } },
                 onHex = { dialog = Dialog.None; withLocal(d.item) { onOpenWithOpener(it, Opener.HEX_EDITOR) } },
                 onRename = { dialog = Dialog.Rename(d.pane, d.item) },
-                onShare = { dialog = Dialog.None; withLocal(d.item) { IntentUtils.share(context, listOf(it)) } },
+                onShare = { dialog = Dialog.None; withLocal(d.item) { local -> scope.launch { IntentUtils.share(context, listOf(local)) } } },
                 onChecksum = { dialog = Dialog.None; withLocal(d.item) { dialog = Dialog.Checksum(it) } },
                 onExtract = { localOnly(d.item) { vm.extractArchive(d.pane, d.item); dialog = Dialog.None } },
                 onApkInfo = { dialog = Dialog.None; withLocal(d.item) { onOpenWithOpener(it, Opener.APK_VIEWER) } },
-                onView = { dialog = Dialog.None; withLocal(d.item) { onOpenWithOpener(it, Opener.ARCHIVE_VIEWER) } },
+                onView = { 
+                    dialog = Dialog.None
+                    if (isSplitStart(d.item)) {
+                        mergeSplitAndOpen(d.pane, d.item) { onOpenWithOpener(it, Opener.ARCHIVE_VIEWER) }
+                    } else {
+                        withLocal(d.item) { onOpenWithOpener(it, Opener.ARCHIVE_VIEWER) } 
+                    }
+                },
                 onSignApk = { localOnly(d.item) { dialog = Dialog.SignApk(d.item) } },
                 onCompress = { localOnly(d.item) { dialog = Dialog.CreateArchive(d.pane, listOf(d.item)) } },
                 onAddBookmark = { vm.addBookmarks(listOf(d.item.path)); dialog = Dialog.None },
@@ -571,7 +679,7 @@ fun ExplorerScreen(
                 onSplit = { localOnly(d.item) { dialog = Dialog.Split(d.pane, d.item) } },
                 onEncrypt = { localOnly(d.item) { dialog = Dialog.Encrypt(d.pane, d.item) } },
                 onDecrypt = { localOnly(d.item) { dialog = Dialog.Decrypt(d.pane, d.item) } },
-                onProperties = { localOnly(d.item) { dialog = Dialog.Properties(listOf(d.item)) } },
+                onProperties = { localOnly(d.item) { dialog = Dialog.None; pendingProperties = listOf(d.item) } },
                 onDelete = {
                     vm.setActive(d.pane)
                     vm.clearSelection(d.pane)
@@ -582,11 +690,38 @@ fun ExplorerScreen(
                 onJarToDex = { localOnly(d.item) { dialog = Dialog.None; vm.jarToDex(d.pane, d.item) } },
                 onMoveToVault = { localOnly(d.item) { dialog = Dialog.None; vm.moveToVault(d.pane, listOf(d.item)) } },
                 onRestore = { dialog = Dialog.None; vm.restoreFromVault(d.pane, listOf(d.item)) },
+                onExportList = {
+                    val expandable = d.item.isDirectory || ArchiveReader.supports(d.item.name)
+                    if (expandable) {
+                        dialog = Dialog.ExportList(d.pane, d.item)
+                    } else {
+                        dialog = Dialog.ExportSelection(d.pane, listOf(d.item))
+                    }
+                },
             ),
             onDismiss = { dialog = Dialog.None },
             layout = ui.settings.actions.sheet,
             onCustomize = { dialog = Dialog.None; onCustomize(ToolbarTab.SHEET) },
         )
+        is Dialog.ExportSelection -> ExportListDialog(
+            item = null,
+            selection = d.items,
+            archive = false,
+            listDir = { path -> vm.listForExport(path) },
+            listArchive = { path -> ArchiveReader.list(File(path), access = vm.archiveAccessForExport()) },
+            onDismiss = { dialog = Dialog.None },
+        )
+        is Dialog.ExportList -> ExportListDialog(
+            item = d.item,
+            selection = emptyList(),
+            archive = !d.item.isDirectory && ArchiveReader.supports(d.item.name),
+            listDir = { path -> vm.listForExport(path) },
+            listArchive = { path ->
+                ArchiveReader.list(File(path), access = vm.archiveAccessForExport())
+            },
+            onDismiss = { dialog = Dialog.None },
+        )
+
         is Dialog.Checksum -> ChecksumDialog(item = d.item, onDismiss = { dialog = Dialog.None })
         is Dialog.Properties -> PropertiesSheet(
             items = d.items,
@@ -643,6 +778,14 @@ fun ExplorerScreen(
         }
     }
 
+    ui.renamePrompt?.let { prompt ->
+        RenameConflictDialog(
+            targetName = prompt.targetName,
+            onConfirm = { mode -> vm.confirmRename(mode) },
+            onDismiss = { vm.cancelRename() },
+        )
+    }
+
     ui.transferPrompt?.let { prompt ->
         TransferDialog(
             move = prompt.move,
@@ -659,6 +802,7 @@ fun ExplorerScreen(
             title = stringResource(if (p.purpose == PasswordPurpose.EXTRACT) R.string.explorer_encrypted_archive else R.string.explorer_decrypt_file),
             fileName = p.item.name,
             wrong = p.wrong,
+            showRemember = p.purpose == PasswordPurpose.EXTRACT,
             onConfirm = vm::submitPassword,
             onDismiss = vm::dismissPasswordPrompt,
         )

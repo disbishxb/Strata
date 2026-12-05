@@ -88,3 +88,8 @@
 
 -dontoptimize
 -keep class com.android.tools.r8.** { *; }
+
+# dnsjava SPI files are excluded in packaging.resources.excludes
+-dontwarn java.net.spi.InetAddressResolverProvider
+-dontwarn org.xbill.DNS.spi.DnsjavaInetAddressResolverProvider
+-dontwarn sun.net.spi.nameservice.NameServiceDescriptor

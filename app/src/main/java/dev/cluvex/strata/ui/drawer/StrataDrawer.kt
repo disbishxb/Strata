@@ -1,6 +1,7 @@
 package dev.cluvex.strata.ui.drawer
 
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.EnhancedEncryption
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.runtime.collectAsState
@@ -49,6 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Cloud
@@ -59,6 +61,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Movie
@@ -106,6 +109,8 @@ import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
 import com.materialkolor.temperature.TemperatureCache
 import dev.cluvex.strata.core.bookmarks.Bookmark
+import dev.cluvex.strata.core.model.DrawerBoxEntry
+import dev.cluvex.strata.core.model.DrawerComponent
 import dev.cluvex.strata.core.model.MotionStyle
 import dev.cluvex.strata.core.remote.RemoteConnection
 import dev.cluvex.strata.core.util.Formatters
@@ -129,7 +134,10 @@ class DrawerActions(
     val onColorPicker: () -> Unit,
     val onSigningKeys: () -> Unit,
     val onPlugins: () -> Unit,
+    val onGrammar: () -> Unit,
     val onVault: () -> Unit = {},
+    val onCommandRunner: () -> Unit = {},
+    val onDrawerBox: () -> Unit = {},
 )
 
 private class Place(@StringRes val label: Int, val icon: ImageVector, val folder: String, val shape: RoundedPolygon)
@@ -143,6 +151,7 @@ fun StrataDrawerContent(
     rootMode: Boolean,
     bookmarks: List<Bookmark>,
     storages: List<RemoteConnection>,
+    drawerBox: List<DrawerBoxEntry>,
     open: Boolean,
     closed: Boolean,
     actions: DrawerActions,
@@ -242,17 +251,22 @@ fun StrataDrawerContent(
         )
 
         SectionTitle(stringResource(R.string.common_tools), Modifier.stagger())
-        DrawerGroup(
-            listOf(
-                DrawerLink(stringResource(R.string.drawer_languages), Icons.Rounded.Terminal, actions.onLanguages),
-                DrawerLink(stringResource(R.string.apps_title), Icons.Rounded.Apps, actions.onApps),
-                DrawerLink(stringResource(R.string.color_picker_title), Icons.Rounded.Palette, actions.onColorPicker),
-                DrawerLink(stringResource(R.string.keys_title), Icons.Rounded.Key, actions.onSigningKeys),
-                DrawerLink(stringResource(R.string.plugin_title), Icons.Rounded.Extension, actions.onPlugins),
-            ),
-            MaterialShapes.Cookie9Sided,
-            Modifier.stagger(),
-        )
+        val released = drawerBox.filter { !it.stowed }
+        if (released.isNotEmpty()) {
+            val links = released.map { entry ->
+                when (entry.component) {
+                    DrawerComponent.LANGUAGES -> DrawerLink(stringResource(R.string.drawer_languages), Icons.Rounded.Terminal, actions.onLanguages)
+                    DrawerComponent.RUN_COMMAND -> DrawerLink(stringResource(R.string.drawer_run_command), Icons.Rounded.Code, actions.onCommandRunner)
+                    DrawerComponent.APPS -> DrawerLink(stringResource(R.string.apps_title), Icons.Rounded.Apps, actions.onApps)
+                    DrawerComponent.COLOR_PICKER -> DrawerLink(stringResource(R.string.color_picker_title), Icons.Rounded.Palette, actions.onColorPicker)
+                    DrawerComponent.SIGNING_KEYS -> DrawerLink(stringResource(R.string.keys_title), Icons.Rounded.Key, actions.onSigningKeys)
+                    DrawerComponent.PLUGINS -> DrawerLink(stringResource(R.string.plugin_title), Icons.Rounded.Extension, actions.onPlugins)
+                    DrawerComponent.GRAMMAR -> DrawerLink(stringResource(R.string.grammar_title), Icons.Rounded.Style, actions.onGrammar)
+                    DrawerComponent.DRAWER_BOX -> DrawerLink(stringResource(R.string.drawer_box), Icons.Rounded.Inbox, actions.onDrawerBox)
+                }
+            }
+            DrawerGroup(links, MaterialShapes.Cookie9Sided, Modifier.stagger())
+        }
 
         VaultCard(actions.onVault, Modifier.stagger().padding(top = 22.dp))
 

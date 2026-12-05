@@ -159,6 +159,11 @@
     <string name="markdown_anchor_unsupported">暂不支持页内链接</string>
     <string name="markdown_link_unsupported">无法打开此链接：%1$s</string>
     <string name="markdown_preview">Markdown 预览</string>
+    <string name="markdown_outline">目录</string>
+    <string name="markdown_outline_empty">暂无标题</string>
+    <string name="markdown_text_size">文字大小</string>
+    <string name="markdown_text_smaller">缩小</string>
+    <string name="markdown_text_larger">放大</string>
     <string name="markdown_open_in_editor">在编辑器中打开</string>
     <string name="markdown_remote_image">远程图片（未加载）</string>
     <string name="markdown_too_large">文件过大，无法预览（%1$d MB），请在编辑器中打开</string>

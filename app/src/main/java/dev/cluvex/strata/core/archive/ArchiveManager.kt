@@ -2,6 +2,7 @@ package dev.cluvex.strata.core.archive
 
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.fs.FileAccess
+import dev.cluvex.strata.core.fs.Conflict
 import dev.cluvex.strata.core.fs.FsUtil
 import dev.cluvex.strata.core.fs.LocalFileAccess
 import dev.cluvex.strata.core.fs.OpProgress
@@ -55,6 +56,8 @@ class PasswordRequiredException(val archiveName: String) : IOException(tr(R.stri
 
 class WrongPasswordException(val archiveName: String) : IOException(tr(R.string.archive_wrong_password))
 
+private const val ARCHIVE_BUFFER = 1 shl 20
+
 object ArchiveManager {
 
     init {
@@ -62,7 +65,7 @@ object ArchiveManager {
     }
 
     private val tarballSuffixes = listOf(".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst", ".tar.zstd", ".tar.lz4", ".tar")
-    private val zipSuffixes = listOf(".zip", ".jar", ".apk", ".apks", ".xapk", ".apkm", ".war")
+    private val zipSuffixes = listOf(".zip", ".jar", ".apk", ".apks", ".xapk", ".apkm", ".war", ".mtz")
     private val singleSuffixes = listOf(".gz", ".bz2", ".xz", ".zst", ".zstd", ".lz4")
 
     fun isExtractable(name: String): Boolean {
@@ -89,13 +92,16 @@ object ArchiveManager {
         to: FileAccess = LocalFileAccess,
         password: CharArray? = null,
         selection: ArchiveSelection? = null,
+        conflict: Conflict = Conflict.OVERWRITE,
+        context: android.content.Context? = null,
     ): Flow<OpProgress> = flow {
         val file = from.file(archivePath)
         val name = file.name.lowercase()
         val dest = to.file(destDir)
+
         val createdDest = !FsUtil.exists(dest, to)
         if (!dest.isDirectory && !dest.mkdirs()) throw IOException(tr(R.string.archive_cannot_create, dest.name))
-        val out = Output(dest, to, selection)
+        val out = Output(dest, to, selection, conflict)
         val pw = password?.takeIf { it.isNotEmpty() }
         val count = try {
             when {
@@ -121,7 +127,7 @@ object ArchiveManager {
         to: FileAccess = LocalFileAccess,
     ): Flow<OpProgress> = ArchiveCreator.create(items, destZipPath, ArchiveOptions(ArchiveFormat.ZIP), from, to)
 
-    private class Output(dest: File, private val access: FileAccess, private val selection: ArchiveSelection? = null) {
+    private class Output(dest: File, private val access: FileAccess, private val selection: ArchiveSelection? = null, private val conflict: Conflict = Conflict.OVERWRITE) {
         private val base: File = dest.canonicalFile
         private val basePath: String = base.path
 
@@ -160,7 +166,14 @@ object ArchiveManager {
 
         fun openEntry(entryName: String): Opened? {
             val name = map(entryName) ?: return null
-            val out = child(name)
+            var out = child(name)
+            if (FsUtil.exists(out, access)) {
+                when (conflict) {
+                    Conflict.SKIP -> return null
+                    Conflict.KEEP_BOTH -> out = FsUtil.uniqueSibling(out, isDirectory = false, access = access)
+                    Conflict.OVERWRITE -> {}
+                }
+            }
             out.parentFile?.let { if (!it.isDirectory) it.mkdirs() }
             val stream = try {
                 access.openOutput(out)
@@ -172,7 +185,14 @@ object ArchiveManager {
 
         fun write(entryName: String, input: InputStream) {
             val name = map(entryName) ?: return
-            val out = child(name)
+            var out = child(name)
+            if (FsUtil.exists(out, access)) {
+                when (conflict) {
+                    Conflict.SKIP -> return
+                    Conflict.KEEP_BOTH -> out = FsUtil.uniqueSibling(out, isDirectory = false, access = access)
+                    Conflict.OVERWRITE -> {}
+                }
+            }
             out.parentFile?.let { if (!it.isDirectory) it.mkdirs() }
             val stream = try {
                 access.openOutput(out)
@@ -180,7 +200,7 @@ object ArchiveManager {
                 throw DestinationException(e)
             }
             stream.use { o ->
-                val buf = ByteArray(64 * 1024)
+                val buf = ByteArray(ARCHIVE_BUFFER)
                 while (true) {
                     val n = input.read(buf)
                     if (n < 0) break
@@ -215,7 +235,7 @@ object ArchiveManager {
         if (!encrypted) return total
         if (password == null) throw PasswordRequiredException(file.name)
         return try {
-            Zip4jInputStream(from.openInput(file).buffered(), password).use { zin ->
+            Zip4jInputStream(from.openInput(file).buffered(ARCHIVE_BUFFER), password).use { zin ->
                 var count = 0
                 while (true) {
                     val entry = zin.nextEntry ?: break
@@ -321,7 +341,7 @@ object ArchiveManager {
         }
 
     private suspend fun FlowCollector<OpProgress>.extractTar(file: File, name: String, from: FileAccess, out: Output): Int =
-        from.openInput(file).buffered().use { raw ->
+        from.openInput(file).buffered(ARCHIVE_BUFFER).use { raw ->
             compressorFor(name, raw).use { decompressed ->
                 TarArchiveInputStream(decompressed).use { tar ->
                     var count = 0
@@ -342,7 +362,7 @@ object ArchiveManager {
         val suffix = singleSuffixes.first { name.endsWith(it) }
         val outName = file.name.dropLast(suffix.length).ifEmpty { "${file.name}.out" }
         emit(OpProgress.Running(outName, 0, 1, 0, 1))
-        from.openInput(file).buffered().use { raw ->
+        from.openInput(file).buffered(ARCHIVE_BUFFER).use { raw ->
             compressorFor(name, raw).use { input -> out.write(outName, input) }
         }
         return 1

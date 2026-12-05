@@ -4,6 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
+import org.mozilla.universalchardet.UniversalDetector
 
 enum class LineEnding(val chars: String, val label: String) {
     LF("\n", "LF"),
@@ -18,15 +19,24 @@ data class DecodedText(
     val lineEnding: LineEnding,
 )
 
+data class EncodingChoice(val label: String, val charset: Charset)
+
 object TextEncoding {
 
     private val UTF_16LE: Charset = Charsets.UTF_16LE
     private val UTF_16BE: Charset = Charsets.UTF_16BE
 
-    val choices: List<Charset> = listOf(
-        "UTF-8", "UTF-16LE", "UTF-16BE", "GBK", "GB18030", "Big5", "Shift_JIS", "EUC-JP", "EUC-KR",
+    val choices: List<EncodingChoice> = listOf(
+        "UTF-8", "UTF-16LE", "UTF-16BE", "ASCII", "GB2312", "GB18030", "GBK", "Big5", "Shift_JIS", "EUC-JP", "EUC-KR",
         "windows-1256", "windows-1251", "windows-1252", "ISO-8859-1",
-    ).mapNotNull { runCatching { Charset.forName(it) }.getOrNull() }.distinct()
+    ).mapNotNull { name ->
+        runCatching { Charset.forName(name) }.getOrNull()?.let { EncodingChoice(name, it) }
+    }.distinctBy { it.label }
+
+    fun labelOf(cs: Charset): String =
+        choices.firstOrNull { it.charset == cs && it.label == cs.name() }?.label
+            ?: choices.firstOrNull { it.charset == cs }?.label
+            ?: cs.displayName()
 
     fun decode(bytes: ByteArray, charset: Charset? = null): DecodedText {
         val (detected, bomLength) = if (charset != null) charset to bomLength(bytes, charset) else detect(bytes)
@@ -43,7 +53,10 @@ object TextEncoding {
         if (startsWith(bytes, 0xEF, 0xBB, 0xBF)) return Charsets.UTF_8 to 3
         if (startsWith(bytes, 0xFF, 0xFE)) return UTF_16LE to 2
         if (startsWith(bytes, 0xFE, 0xFF)) return UTF_16BE to 2
-        return if (isValidUtf8(bytes)) Charsets.UTF_8 to 0 else Charsets.ISO_8859_1 to 0
+        if (isValidUtf8(bytes)) return Charsets.UTF_8 to 0
+        looksLikeWindows1252(bytes)?.let { return it to 0 }
+        probeCharset(bytes)?.let { return it to 0 }
+        return Charsets.ISO_8859_1 to 0
     }
 
     fun detectSample(bytes: ByteArray, complete: Boolean): Pair<Charset, Int> {
@@ -51,7 +64,10 @@ object TextEncoding {
         if (startsWith(bytes, 0xFF, 0xFE)) return UTF_16LE to 2
         if (startsWith(bytes, 0xFE, 0xFF)) return UTF_16BE to 2
         val utf8 = if (complete) isValidUtf8(bytes) else isValidUtf8Prefix(bytes)
-        return if (utf8) Charsets.UTF_8 to 0 else Charsets.ISO_8859_1 to 0
+        if (utf8) return Charsets.UTF_8 to 0
+        looksLikeWindows1252(bytes)?.let { return it to 0 }
+        if (complete) probeCharset(bytes)?.let { return it to 0 }
+        return Charsets.ISO_8859_1 to 0
     }
 
     fun isValidUtf8Prefix(bytes: ByteArray): Boolean {
@@ -141,6 +157,50 @@ object TextEncoding {
         UTF_16LE -> if (startsWith(bytes, 0xFF, 0xFE)) 2 else 0
         UTF_16BE -> if (startsWith(bytes, 0xFE, 0xFF)) 2 else 0
         else -> 0
+    }
+
+    private fun looksLikeWindows1252(bytes: ByteArray): Charset? {
+        val n = minOf(bytes.size, 8192)
+        var hits = 0
+        var gbPairs = 0
+        var i = 0
+        while (i < n) {
+            val b = bytes[i].toInt() and 0xFF
+            if (b in 0x80..0x9F) hits++
+            if (b in 0x81..0xFE && i + 1 < n) {
+                val b2 = bytes[i + 1].toInt() and 0xFF
+                if (b2 in 0x40..0xFE && b2 != 0x7F) { gbPairs++; i++ }
+            }
+            i++
+        }
+        if (hits == 0) return null
+        if (gbPairs > hits * 2) return null
+        return runCatching { Charset.forName("windows-1252") }.getOrNull()
+    }
+
+    private fun probeCharset(bytes: ByteArray): Charset? {
+        if (bytes.isEmpty()) return null
+        if (bytes.size < 256) {
+            canDecodeStrictly(bytes, Charset.forName("GB2312"))?.let { return it }
+            return null
+        }
+        return runCatching {
+            val d = UniversalDetector(null)
+            d.handleData(bytes, 0, bytes.size)
+            d.dataEnd()
+            val name = d.detectedCharset ?: return null
+            Charset.forName(name)
+        }.getOrNull()
+    }
+
+    private fun canDecodeStrictly(bytes: ByteArray, charset: Charset): Charset? = try {
+        charset.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(bytes))
+        charset
+    } catch (_: CharacterCodingException) {
+        null
     }
 
     private fun startsWith(bytes: ByteArray, vararg prefix: Int): Boolean =

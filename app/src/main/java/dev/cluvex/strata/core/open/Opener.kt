@@ -51,18 +51,19 @@ sealed interface OpenTarget {
 object OpenResolver {
     val splitBundles = setOf("apks", "xapk", "apkm")
 
-    private val browsable = setOf("zip", "jar", "7z", "rar", "tar", "gz", "tgz", "bz2", "xz", "zst", "zstd", "war", "aar")
+    internal val browsable = setOf("zip", "mtz", "jar", "7z", "rar", "tar", "gz", "tgz", "bz2", "xz", "zst", "zstd", "war", "aar")
 
     val markdown = setOf("md", "markdown", "mdown", "mkd", "mkdn")
 
     private val keyFiles = setOf("jks", "keystore", "bks", "p12", "pfx", "pk8")
 
-    private val fonts = setOf("ttf", "otf", "ttc")
+    internal val fonts = setOf("ttf", "otf", "ttc")
 
     fun builtIn(item: FileItem): Opener? {
         if (item.isDirectory) return null
         val ext = item.extension
         return when {
+            item.name.endsWith(".apk.1", ignoreCase = true) -> Opener.APK_VIEWER
             ext == "apk" -> Opener.APK_VIEWER
             ext in splitBundles -> Opener.SPLIT_APK_INSTALLER
             ext == "dex" || ext == "odex" -> Opener.DEX_EDITOR
@@ -74,7 +75,7 @@ object OpenResolver {
             item.name.endsWith(".9.png", ignoreCase = true) -> Opener.NINE_PATCH_EDITOR
             ext in keyFiles || item.name.endsWith(".x509.pem", ignoreCase = true) -> Opener.SIGNING_KEY
             else -> when (FileKinds.of(item)) {
-                FileKind.TEXT, FileKind.CODE -> Opener.TEXT_EDITOR
+                FileKind.TEXT, FileKind.CODE, FileKind.SHELL, FileKind.PYTHON, FileKind.JSON -> Opener.TEXT_EDITOR
                 FileKind.IMAGE -> Opener.IMAGE_VIEWER
                 FileKind.AUDIO -> Opener.MUSIC_PLAYER
                 FileKind.VIDEO -> Opener.VIDEO_PLAYER

@@ -102,6 +102,7 @@ import dev.cluvex.strata.core.i18n.tr
 import dev.cluvex.strata.core.sound.UiSound
 import dev.cluvex.strata.core.termux.TermuxLanguages
 import dev.cluvex.strata.core.text.EditorLanguage
+import dev.cluvex.strata.core.text.EncodingChoice
 import dev.cluvex.strata.core.text.LineEnding
 import dev.cluvex.strata.core.text.TextEncoding
 import dev.cluvex.strata.core.util.Formatters
@@ -117,8 +118,10 @@ import java.nio.charset.Charset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.app.Activity
+import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
@@ -160,6 +163,10 @@ fun TextEditorScreen(
     vm: TextEditorViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    fun hideKeyboard() {
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow((context as? Activity)?.window?.decorView?.windowToken, 0)
+    }
     val state by vm.state.collectAsStateWithLifecycle()
     val controller = remember { EditorController() }
     val snackbar = remember { SnackbarHostState() }
@@ -203,7 +210,10 @@ fun TextEditorScreen(
         }
     }
     DisposableEffect(Unit) {
-        onDispose { vm.stash(controller.text()) }
+        onDispose {
+            hideKeyboard()
+            vm.stash(controller.text())
+        }
     }
     val dark = isDarkBackground(colors.surface)
     val themeId = if (prefs.theme == "auto") autoThemeId(dark) else prefs.theme
@@ -237,7 +247,7 @@ fun TextEditorScreen(
         when {
             finding -> { finding = false; controller.stopSearch() }
             state.dirty && !state.readOnly -> dialog = EditorDialog.Leave
-            else -> onBack()
+            else -> { hideKeyboard(); onBack() }
         }
     }
     BackHandler { leave() }
@@ -416,10 +426,18 @@ fun TextEditorScreen(
         )
         EditorDialog.Syntax -> {
             val plainText = stringResource(R.string.editor_plain_text)
+            val builtin = TextMateEngine.catalog.languages
+            val extended = dev.cluvex.strata.core.text.StgxRegistry.allEntries()
+                .filter { it.grammar.highlight }
+                .map {
+                    EditorLanguage(it.grammar.name, it.scope)
+            }
+            val options = listOf<EditorLanguage?>(null) + builtin + extended
+            val selected = options.firstOrNull { it?.scopeName == state.language?.scopeName }
             ChoiceDialog(
                 title = stringResource(R.string.editor_syntax),
-                options = listOf<EditorLanguage?>(null) + TextMateEngine.catalog.languages,
-                selected = state.language,
+                options = options,
+                selected = selected,
                 label = { it?.label ?: plainText },
                 onSelect = { vm.setLanguage(it); dialog = EditorDialog.None },
                 onDismiss = { dialog = EditorDialog.None },
@@ -438,9 +456,13 @@ fun TextEditorScreen(
         }
         EditorDialog.Encoding -> EncodingDialog(
             current = state.charset,
+            currentLabel = state.charsetLabel,
             dirty = state.dirty,
-            onReopen = { cs -> vm.load(path, rootEnabled, charset = cs); dialog = EditorDialog.None },
-            onSaveAs = { cs -> vm.setSaveCharset(cs); dialog = EditorDialog.None },
+            onReopen = { choice ->
+                vm.load(path, rootEnabled, charset = choice.charset, charsetLabel = choice.label)
+                dialog = EditorDialog.None
+            },
+            onSaveAs = { choice -> vm.setSaveCharset(choice); dialog = EditorDialog.None },
             onDismiss = { dialog = EditorDialog.None },
         )
         EditorDialog.LineEndings -> {
@@ -476,11 +498,11 @@ fun TextEditorScreen(
             sound = UiSound.ATTENTION,
             text = { Text(stringResource(R.string.editor_save_before_closing, state.name)) },
             confirmButton = {
-                TextButton(onClick = { dialog = EditorDialog.None; save { onBack() } }) { Text(stringResource(R.string.common_save)) }
+                TextButton(onClick = { dialog = EditorDialog.None; hideKeyboard(); save { onBack() } }) { Text(stringResource(R.string.common_save)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { dialog = EditorDialog.None; onBack() }) {
+                    TextButton(onClick = { dialog = EditorDialog.None; hideKeyboard(); onBack() }) {
                         Text(stringResource(R.string.common_discard), color = MaterialTheme.colorScheme.error)
                     }
                     TextButton(onClick = { dialog = EditorDialog.None }) { Text(stringResource(R.string.common_cancel)) }
@@ -508,8 +530,8 @@ fun TextEditorScreen(
     if (state.encodingProblem) {
         AlertDialog(
             onDismissRequest = vm::dismissEncodingProblem,
-            title = { Text(stringResource(R.string.editor_cant_save_as, state.charset.displayName())) },
-            text = { Text(stringResource(R.string.editor_cant_encode, state.charset.displayName())) },
+            title = { Text(stringResource(R.string.editor_cant_save_as, state.charsetLabel)) },
+            text = { Text(stringResource(R.string.editor_cant_encode, state.charsetLabel)) },
             confirmButton = {
                 TextButton(onClick = { vm.setSaveCharset(Charsets.UTF_8); save() }) { Text(stringResource(R.string.editor_save_as_utf8)) }
             },
@@ -524,7 +546,7 @@ private suspend fun onMain(block: () -> Unit) = withContext(Dispatchers.Main.imm
 private fun statusLine(state: EditorUiState, controller: EditorController): String = buildList {
     if (!state.loading && !state.tooLarge) add(stringResource(R.string.editor_status_position, controller.line + state.pageFirstLine, controller.column))
     if (state.paged) add(stringResource(R.string.editor_status_page, state.page + 1, state.pageCount))
-    add(state.charset.displayName() + if (state.bom) " BOM" else "")
+    add(state.charsetLabel + if (state.bom) " BOM" else "")
     add(state.lineEnding.label)
     add(state.language?.label ?: stringResource(R.string.editor_plain_text))
     if (state.readOnly) add(stringResource(R.string.editor_read_only))
@@ -793,9 +815,10 @@ private fun <T> ChoiceDialog(
 @Composable
 private fun EncodingDialog(
     current: Charset,
+    currentLabel: String,
     dirty: Boolean,
-    onReopen: (Charset) -> Unit,
-    onSaveAs: (Charset) -> Unit,
+    onReopen: (EncodingChoice) -> Unit,
+    onSaveAs: (EncodingChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var saveMode by remember { mutableStateOf(false) }
@@ -817,17 +840,18 @@ private fun EncodingDialog(
                     )
                 }
                 Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()).padding(top = 6.dp)) {
-                    TextEncoding.choices.forEach { cs ->
+                    TextEncoding.choices.forEach { choice ->
+                        val selected = choice.label == currentLabel
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .selectable(selected = cs == current, role = Role.RadioButton, onClick = { if (saveMode) onSaveAs(cs) else onReopen(cs) })
+                                .selectable(selected = selected, role = Role.RadioButton, onClick = { if (saveMode) onSaveAs(choice) else onReopen(choice) })
                                 .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = cs == current, onClick = null)
-                            Text(cs.displayName(), modifier = Modifier.padding(start = 8.dp))
+                            RadioButton(selected = selected, onClick = null)
+                            Text(choice.label, modifier = Modifier.padding(start = 8.dp))
                         }
                     }
                 }

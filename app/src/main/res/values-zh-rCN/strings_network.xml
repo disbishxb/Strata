@@ -124,7 +124,7 @@
     <string name="share_title">Wi-Fi 共享</string>
     <string name="share_this_phone">本机网络地址：%1$s</string>
     <string name="share_not_on_wifi">未连接 Wi-Fi，请连接网络或开启热点</string>
-    <string name="share_footer">这两种协议都不加密：请只在可信的网络中共享。只有同一局域网内的设备才能连接，而且只能访问您选择的文件夹。</string>
+    <string name="share_footer">这些协议都不加密：请只在可信的网络中共享。只有同一局域网内的设备才能连接，而且只能访问您选择的文件夹。</string>
     <string name="share_user_value">用户：%1$s</string>
     <string name="share_password_value">密码：%1$s</string>
     <string name="share_guests_value">访客：匿名，只读</string>
@@ -297,4 +297,11 @@
     <string name="termux_couldnt_run">Termux 无法运行该命令</string>
     <string name="termux_no_result">Termux 未返回结果</string>
     <string name="termux_unreachable">无法连接 Termux</string>
+    <string name="termux_error_timeout">Termux 60 秒内未响应</string>
+    <string name="termux_error_not_installed">Termux 未安装</string>
+    <string name="termux_error_no_permission">Strata 没有 RUN_COMMAND 权限</string>
+    <string name="termux_error_opened">已在 Termux 中打开</string>
+    <string name="share_web_allow_upload">允许接收文件</string>
+    <string name="share_web_pair_code">配对码：%1$s</string>
+    <string name="share_web_qr_hint">用相机或扫码应用扫描，打开此页面。</string>
 </resources>
