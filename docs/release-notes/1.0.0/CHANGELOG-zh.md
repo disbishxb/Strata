@@ -1,12 +1,12 @@
 # Strata 1.0.0 社区分支 — 对照上游的完整变更总结
 
 基线：上游 [CluvexStudio/Strata](https://github.com/CluvexStudio/Strata) 标签 `v1.0.0`（提交 `07d9974`）。
-对比对象：最终工作副本。整棵 `app/src/main` 已与构建副本逐文件比对：573 个文件哈希一致，构建副本仅多一个主副本已删除的旧 `MarkdownTableFallback.kt`。
+对比对象：最终工作副本。整棵 `app/src/main` 已与构建副本逐文件比对：573 个文件哈希一致。
 说明：本文只看最终代码差异，不采用会话过程记录，也不依赖 `docs/routing` 的旧描述。
 
 ## 0. 规模
 
-- 137 个既有文件内容不同，79 个新增代码/仓库路径，0 个删除路径（不含 `docs/`、签名与本地配置文件）。
+- 137 个既有文件内容不同，78 个新增代码/仓库路径，0 个删除路径（不含 `docs/`、签名与本地配置文件）。
 - 新增 35 个 Kotlin 文件、25 个 XML 资源文件；新增 `values-ja` 全套 14 个字符串文件。
 - 新增 348 个 `values/` 字符串键；仅删除 2 个旧校验和字符串。
 - 新增 `app/src/main/jniLibs` 预编译库和 `native/third_party/pdfium/linux-x64`。
@@ -97,11 +97,10 @@
 - `plugin_strp_*`、`plugin_trust_*` 等数十个字符串已加入资源，但代码中没有引用；插件页仍是 “coming soon”。这些不计入发行功能。
 - `files_kind_plugin`、`model_opener_strp` 未使用。
 - `settings_install_shizuku_pending` / `settings_install_dhizuku_pending`（“Not implemented yet”）未使用；实际安装后端已实现，属于旧文案残留。
-- `app/src/main/java/dev/cluvex/strata/feature/export/ExportListDialog.kt.bak` 是遗留备份文件，不应提交发布。
-- 构建副本仍保留已不再引用的旧 `MarkdownTableFallback.kt`；同步时请删除，避免把废弃文件带回发布源。
 - `gradle.properties` 含 Termux 专用 JDK/aapt2 路径；发布仓库前应移除或改为本地配置。
 - `keystore.properties`、`strata.jks` 属本地签名材料，不应发布。
 - 各语言 README 与海报属于文档改动，不是运行时功能。
+- 已从最终源码删除 `ExportListDialog.kt.bak` 和旧 `MarkdownTableFallback.kt`，云端不再包含这两个文件。
 
 ## 10. 与旧 `docs/routing` 描述的差异
 
