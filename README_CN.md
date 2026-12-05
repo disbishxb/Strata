@@ -62,6 +62,20 @@ Strata 免费开源。如果它为你节省了时间，并且你希望帮助它�
 
 同一个链接在应用内以二维码呈现：**设置 → 支持开发者 → Fork 维护者**。该页面还列出了原作者的 TRX/USDT、BNB 智能链和 TON 钱包地址。
 
+## 致谢
+
+Strata 离不开 **设置 → 关于 Strata** 中列出的第三方项目与素材，主要包括：
+
+- **界面与基础** — Jetpack Compose、AndroidX 与 Material 3；Kotlin、kotlinx.coroutines 与 kotlinx.serialization；MaterialKolor；Coil；Telephoto；Media3（ExoPlayer）。
+- **编辑器与 APK/DEX 工具** — sora-editor 与 language-textmate；Oniguruma；jadx；smali 与 baksmali；dex2jar；D8（R8 项目）及其内置的 ASM、Guava、fastutil、kotlinx-metadata；apksig；ARSCLib。
+- **归档、加密与文件格式** — Bouncy Castle；Apache Commons Compress 与 Commons Net；XZ for Java；zstd-jni；zip4j；UnRAR。
+- **网络** — sshj；smbj；smbj-rpc（dcerpc）；OkHttp 与 okhttp-digest；dnsjava；Apache FtpServer 与 MINA；Ktor。
+- **Android 集成与媒体** — libsu；Shizuku；Dhizuku API；Multiplatform Markdown Renderer；PDFium（pdfium-binaries 构建）；界面音效与插画（ElevenLabs）。
+
+各组件保留自己的许可证，完整清单与许可证见应用内说明。
+
+特别感谢 [MT Manager](https://mt2.cn/) 为 Strata 的许多高级工作流带来灵感，也感谢上游 [Strata](https://github.com/CluvexStudio/Strata) 项目及其贡献者。
+
 ## 许可证
 
 Strata 依据 [GNU AGPL v3.0 或更高版本](LICENSE) 授权。第三方组件保留各自的许可证；它们列在应用内的 **设置 → 关于 Strata** 中。

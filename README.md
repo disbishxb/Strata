@@ -62,6 +62,20 @@ Strata is free and open source. If it saves you time and you'd like to help it g
 
 The same link is shown as a QR code in the app under **Settings → Support the developer** (Fork maintainer). That page also lists the original author's TRX/USDT, BNB Smart Chain and TON wallet addresses.
 
+## Acknowledgements
+
+Strata is built on third-party projects and assets listed in the app under **Settings → About Strata**. In particular:
+
+- **UI and foundation** — Jetpack Compose, AndroidX and Material 3; Kotlin, kotlinx.coroutines and kotlinx.serialization; MaterialKolor; Coil; Telephoto; Media3 (ExoPlayer).
+- **Editors and APK/DEX tooling** — sora-editor and language-textmate; Oniguruma; jadx; smali and baksmali; dex2jar; D8 (R8 project) with its bundled ASM, Guava, fastutil and kotlinx-metadata; apksig; ARSCLib.
+- **Archives, crypto and file formats** — Bouncy Castle; Apache Commons Compress and Commons Net; XZ for Java; zstd-jni; zip4j; UnRAR.
+- **Networking** — sshj; smbj; smbj-rpc (dcerpc); OkHttp and okhttp-digest; dnsjava; Apache FtpServer and MINA; Ktor.
+- **Android integration and media** — libsu; Shizuku; Dhizuku API; Multiplatform Markdown Renderer; PDFium (pdfium-binaries build); interface sounds and illustrations made with ElevenLabs.
+
+Each component keeps its own license; the full list and licenses are shown in the app.
+
+Special thanks to [MT Manager](https://mt2.cn/) for the inspiration behind many of Strata's power-user workflows, and to the upstream [Strata](https://github.com/CluvexStudio/Strata) project and its contributors.
+
 ## License
 
 Strata is licensed under the [GNU AGPL v3.0 or later](LICENSE). Third-party components keep their own licenses; they are listed in the app under **Settings → About Strata**.
