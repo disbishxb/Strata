@@ -19,7 +19,7 @@ class PluginResources(private val base: Resources) : Resources(base.assets, base
     override fun getString(id: Int, vararg formatArgs: Any?): String {
         val override = PluginRuntime.textFor(base, id) ?: return super.getString(id, *formatArgs)
         val locale = if (configuration.locales.isEmpty()) Locale.getDefault() else configuration.locales[0]
-        return String.format(locale, override, *formatArgs)
+        return runCatching { String.format(locale, override, *formatArgs) }.getOrDefault(override)
     }
 
     override fun getText(id: Int): CharSequence = PluginRuntime.textFor(base, id) ?: super.getText(id)
