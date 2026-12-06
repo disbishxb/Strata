@@ -280,7 +280,7 @@ fun ExportListDialog(
                                 item?.let { if (it.isDirectory) it.name else it.name.substringBeforeLast('.') } ?: "export"
                             }
                             val ext = if (format == FileListFormat.CSV) "csv" else "md"
-                            saveLauncher.save("$name-list.$ext", mime, item?.parentPath)
+                            saveLauncher.save("$name-list.$ext", mime, item?.parentPath ?: selection.firstOrNull()?.parentPath)
                         },
                     ) { Text(stringResource(R.string.export_list_save)) }
 
