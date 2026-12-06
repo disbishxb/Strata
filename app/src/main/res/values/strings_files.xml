@@ -303,5 +303,5 @@
     <string name="plugin_package_clash">Credential already used by %1$s</string>
     <string name="plugin_error_credential">credential already used</string>
     <string name="plugin_shortcuts">Plugin shortcuts</string>
-    <string name="plugin_shortcut_failed">Can't open this shortcut</string>
+    <string name="plugin_shortcut_failed">Can\'t open this shortcut</string>
 </resources>
