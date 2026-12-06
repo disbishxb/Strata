@@ -5,7 +5,6 @@
 /build/
 /app/build/
 /docs/changes/
-/docs/routing/
 captures/
 .externalNativeBuild/
 .cxx/
