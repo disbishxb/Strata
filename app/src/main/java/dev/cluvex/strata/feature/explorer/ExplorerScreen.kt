@@ -20,12 +20,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,6 +74,7 @@ import dev.cluvex.strata.core.i18n.tr
 import dev.cluvex.strata.core.fs.Mounts
 import dev.cluvex.strata.core.data.sortFor
 import dev.cluvex.strata.core.model.FolderSorts
+import dev.cluvex.strata.core.model.SortBy
 import dev.cluvex.strata.core.archive.ArchiveFormat
 import dev.cluvex.strata.core.fs.Conflict
 import dev.cluvex.strata.core.fs.FileBackup
@@ -363,6 +366,65 @@ fun ExplorerScreen(
                             DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
                                 DropdownMenuItem(text = { Text(stringResource(R.string.explorer_refresh_both)) }, onClick = { overflow = false; vm.refreshAll() })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.explorer_jump_to_path_more)) }, onClick = { overflow = false; dialog = Dialog.JumpTo(ui.active) })
+                                HorizontalDivider()
+                                val sortFolder = ui.activePane.path
+                                val sortOwn = ui.settings.folderSorts.containsKey(FolderSorts.key(sortFolder))
+                                val sortCurrent = ui.settings.sortFor(sortFolder)
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.explorer_sort_by)) },
+                                    onClick = {},
+                                    enabled = false,
+                                )
+                                SortBy.entries.forEach { by ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(by.menuLabelRes())) },
+                                        leadingIcon = if (sortCurrent.by == by) {
+                                            { Icon(Icons.Rounded.Check, contentDescription = null) }
+                                        } else {
+                                            null
+                                        },
+                                        onClick = {
+                                            val next = sortCurrent.copy(by = by)
+                                            if (sortOwn) vm.setFolderSort(sortFolder, next) else vm.setSort(next)
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.explorer_descending)) },
+                                    leadingIcon = if (sortCurrent.descending) {
+                                        { Icon(Icons.Rounded.Check, contentDescription = null) }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        val next = sortCurrent.copy(descending = !sortCurrent.descending)
+                                        if (sortOwn) vm.setFolderSort(sortFolder, next) else vm.setSort(next)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.explorer_folders_first)) },
+                                    leadingIcon = if (sortCurrent.dirsFirst) {
+                                        { Icon(Icons.Rounded.Check, contentDescription = null) }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        val next = sortCurrent.copy(dirsFirst = !sortCurrent.dirsFirst)
+                                        if (sortOwn) vm.setFolderSort(sortFolder, next) else vm.setSort(next)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.explorer_only_this_folder)) },
+                                    leadingIcon = if (sortOwn) {
+                                        { Icon(Icons.Rounded.Check, contentDescription = null) }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        if (sortOwn) vm.setFolderSort(sortFolder, null) else vm.setFolderSort(sortFolder, sortCurrent)
+                                    },
+                                )
+                                HorizontalDivider()
                                 DropdownMenuItem(
                                     text = { Text(stringResource(if (ui.settings.showHidden) R.string.common_hide_hidden else R.string.common_show_hidden)) },
                                     onClick = { overflow = false; vm.setShowHidden(!ui.settings.showHidden) },
@@ -858,4 +920,11 @@ private fun FilterBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
             )
         },
     )
+}
+
+private fun SortBy.menuLabelRes(): Int = when (this) {
+    SortBy.NAME -> R.string.common_name
+    SortBy.SIZE -> R.string.common_size
+    SortBy.DATE -> R.string.common_date
+    SortBy.TYPE -> R.string.common_type
 }

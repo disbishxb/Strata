@@ -285,4 +285,17 @@
     <string name="explorer_rename_conflict_delete">Удалить существующий файл</string>
     <string name="explorer_rename_conflict_backup">Сохранить существующий файл как копию</string>
     <string name="explorer_rename_backup_failed">Не удалось создать копию</string>
+    <string name="picker_open_file">Выберите файл</string>
+    <string name="picker_open_files">Выберите файлы</string>
+    <string name="picker_select_folder_title">Выберите папку</string>
+    <string name="picker_select_folder">Выбрать эту папку</string>
+    <string name="picker_save_file">Сохранить файл</string>
+    <string name="picker_save_here">Сохранить здесь</string>
+    <string name="picker_file_name">Имя файла</string>
+    <string name="picker_overwrite_title">Заменить файл?</string>
+    <string name="picker_overwrite_message">%1$s уже существует. Заменить?</string>
+    <string name="picker_exit">Выход</string>
+    <string name="picker_current_folder">Текущая папка: %1$s</string>
+    <string name="picker_selected_count">Выбрано: %1$d</string>
+    <string name="picker_cannot_write">Не удается сохранить сюда: %1$s</string>
 </resources>

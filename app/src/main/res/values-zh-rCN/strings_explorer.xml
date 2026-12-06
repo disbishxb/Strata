@@ -249,4 +249,17 @@
     <string name="explorer_rename_conflict_delete">删除目标文件</string>
     <string name="explorer_rename_conflict_backup">创建备份（已有文件变为 .bak）</string>
     <string name="explorer_rename_backup_failed">无法创建备份</string>
+    <string name="picker_open_file">选择文件</string>
+    <string name="picker_open_files">选择多个文件</string>
+    <string name="picker_select_folder_title">选择文件夹</string>
+    <string name="picker_select_folder">选择此文件夹</string>
+    <string name="picker_save_file">保存文件</string>
+    <string name="picker_save_here">保存到此处</string>
+    <string name="picker_file_name">文件名</string>
+    <string name="picker_overwrite_title">替换文件？</string>
+    <string name="picker_overwrite_message">%1$s 已存在，要替换吗？</string>
+    <string name="picker_exit">退出</string>
+    <string name="picker_current_folder">当前文件夹：%1$s</string>
+    <string name="picker_selected_count">已选 %1$d 项</string>
+    <string name="picker_cannot_write">无法保存到此位置：%1$s</string>
 </resources>

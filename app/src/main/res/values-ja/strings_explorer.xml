@@ -249,4 +249,17 @@
     <string name="explorer_rename_conflict_delete">既存のファイルを削除</string>
     <string name="explorer_rename_conflict_backup">既存のファイルをバックアップとして残す</string>
     <string name="explorer_rename_backup_failed">バックアップを作成できませんでした</string>
+    <string name="picker_open_file">ファイルを選択</string>
+    <string name="picker_open_files">複数のファイルを選択</string>
+    <string name="picker_select_folder_title">フォルダを選択</string>
+    <string name="picker_select_folder">このフォルダを選択</string>
+    <string name="picker_save_file">ファイルを保存</string>
+    <string name="picker_save_here">ここに保存</string>
+    <string name="picker_file_name">ファイル名</string>
+    <string name="picker_overwrite_title">ファイルを置き換えますか？</string>
+    <string name="picker_overwrite_message">%1$s は既に存在します。置き換えますか？</string>
+    <string name="picker_exit">終了</string>
+    <string name="picker_current_folder">現在のフォルダ: %1$s</string>
+    <string name="picker_selected_count">%1$d 件選択</string>
+    <string name="picker_cannot_write">ここに保存できません: %1$s</string>
 </resources>

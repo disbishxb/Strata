@@ -85,12 +85,15 @@ import dev.cluvex.strata.core.util.Formatters
 import dev.cluvex.strata.feature.termux.TerminalGate
 import dev.cluvex.strata.feature.termux.TermuxViewModel
 import android.content.Intent
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import dev.cluvex.strata.core.remote.SafFileSystem
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
 import dev.cluvex.strata.ui.expressive.Art
 import dev.cluvex.strata.ui.expressive.ExpressiveEmptyState
+import java.io.File
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -113,7 +116,22 @@ fun RemoteScreen(
     var showNewFolder by remember { mutableStateOf(false) }
     var renameLocal by remember { mutableStateOf<RemoteConnection?>(null) }
     val context = LocalContext.current
-    val addLocal = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    val addLocal = rememberStrataPicker { result ->
+        val path = result.paths.firstOrNull { it.isNotBlank() } ?: return@rememberStrataPicker
+        val tree = DocumentsContract.buildTreeDocumentUri("${context.packageName}.documents", path)
+        vm.saveConnection(
+            RemoteConnection(
+                id = UUID.randomUUID().toString(),
+                name = File(path).name.ifBlank { File(path).absolutePath },
+                protocol = RemoteProtocol.SAF,
+                host = tree.toString(),
+                port = 0,
+                anonymous = true,
+                savePassword = false,
+            ),
+        )
+    }
+    val addTermux = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -121,7 +139,7 @@ fun RemoteScreen(
         vm.saveConnection(
             RemoteConnection(
                 id = UUID.randomUUID().toString(),
-                name = SafFileSystem.label(context, uri),
+                name = "Termux",
                 protocol = RemoteProtocol.SAF,
                 host = uri.toString(),
                 port = 0,
@@ -172,7 +190,7 @@ fun RemoteScreen(
                 },
                 actions = {
                     if (ui.session == null) {
-                        IconButton(onClick = { addLocal.launch(SafFileSystem.termuxHome(context)) }) {
+                        IconButton(onClick = { SafFileSystem.termuxHome(context)?.let { addTermux.launch(it) } }) {
                             Icon(Icons.Rounded.CreateNewFolder, contentDescription = stringResource(R.string.remote_add_local))
                         }
                     }

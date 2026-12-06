@@ -1,7 +1,5 @@
 package dev.cluvex.strata.feature.export
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -28,6 +26,7 @@ import dev.cluvex.strata.core.i18n.tr
 import dev.cluvex.strata.core.model.FileItem
 import dev.cluvex.strata.core.util.IntentUtils
 import dev.cluvex.strata.feature.explorer.TaskState
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
 import java.io.File
 import java.io.OutputStreamWriter
 import java.nio.charset.Charset
@@ -92,9 +91,10 @@ fun ExportListDialog(
     }
 
     val mime = remember(format) { if (format == FileListFormat.CSV) "text/csv" else "text/markdown" }
-    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
-        val ex = export ?: return@rememberLauncherForActivityResult
-        if (uri != null) {
+    val saveLauncher = rememberStrataPicker { result ->
+        val ex = export
+        val uri = result.uri
+        if (ex != null && uri != null) {
             scope.launch {
                 val ok = runCatching {
                     withContext(Dispatchers.IO) { writeTo(uri, ex) }
@@ -280,7 +280,7 @@ fun ExportListDialog(
                                 item?.let { if (it.isDirectory) it.name else it.name.substringBeforeLast('.') } ?: "export"
                             }
                             val ext = if (format == FileListFormat.CSV) "csv" else "md"
-                            saveLauncher.launch("$name-list.$ext")
+                            saveLauncher.save("$name-list.$ext", mime, item?.parentPath)
                         },
                     ) { Text(stringResource(R.string.export_list_save)) }
 

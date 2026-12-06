@@ -261,4 +261,17 @@
     <string name="explorer_rename_conflict_delete">Delete the existing file</string>
     <string name="explorer_rename_conflict_backup">Keep the existing file as a backup</string>
     <string name="explorer_rename_backup_failed">Could not create a backup</string>
+    <string name="picker_open_file">Choose a file</string>
+    <string name="picker_open_files">Choose files</string>
+    <string name="picker_select_folder_title">Choose a folder</string>
+    <string name="picker_select_folder">Select this folder</string>
+    <string name="picker_save_file">Save file</string>
+    <string name="picker_save_here">Save here</string>
+    <string name="picker_file_name">File name</string>
+    <string name="picker_overwrite_title">Replace file?</string>
+    <string name="picker_overwrite_message">%1$s already exists. Replace it?</string>
+    <string name="picker_exit">Exit</string>
+    <string name="picker_current_folder">Current folder: %1$s</string>
+    <string name="picker_selected_count">%1$d selected</string>
+    <string name="picker_cannot_write">Cannot save here: %1$s</string>
 </resources>

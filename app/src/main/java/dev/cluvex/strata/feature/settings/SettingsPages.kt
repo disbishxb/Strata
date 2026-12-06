@@ -61,8 +61,6 @@ import dev.cluvex.strata.core.apk.install.InstallAccess
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import android.os.Environment
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -170,6 +168,7 @@ import dev.cluvex.strata.core.root.RootState
 import dev.cluvex.strata.core.dhizuku.DhizukuBridge
 import dev.cluvex.strata.core.shizuku.ShizukuManager
 import dev.cluvex.strata.core.text.GrammarCatalog
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
 import dev.cluvex.strata.feature.editor.TextMateEngine
 import dev.cluvex.strata.core.util.Formatters
 import kotlinx.coroutines.Dispatchers
@@ -823,9 +822,10 @@ fun BackupPage(act: SettingsActions, activeFolder: String, onBack: () -> Unit) {
         }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val picker = rememberStrataPicker { result ->
+        val uri = result.uri
         if (uri != null) {
-            importName = uri.lastPathSegment
+            importName = result.paths.firstOrNull()?.let { File(it).name } ?: uri.lastPathSegment
             importing = {
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { input ->
@@ -864,7 +864,7 @@ fun BackupPage(act: SettingsActions, activeFolder: String, onBack: () -> Unit) {
                 }
             }
             link(tr(R.string.settings_choose_file), summary = tr(R.string.settings_choose_file_summary), icon = Icons.Rounded.FolderOpen) {
-                picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                picker.open("*/*")
             }
         }
         SettingsGroup(stringResource(R.string.settings_group_reset)) {

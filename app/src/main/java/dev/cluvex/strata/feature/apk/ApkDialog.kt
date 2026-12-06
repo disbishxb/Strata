@@ -3,8 +3,6 @@ package dev.cluvex.strata.feature.apk
 import dev.cluvex.strata.core.i18n.separator
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
@@ -74,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import dev.cluvex.strata.R
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
 import dev.cluvex.strata.core.apk.ApkCloner
 import dev.cluvex.strata.core.apk.AppIntents
 import dev.cluvex.strata.core.apk.VersionRelation
@@ -454,7 +453,7 @@ internal fun CloneApkDialog(
     var pkg by remember { mutableStateOf(ApkCloner.suggestPackage(oldPackage)) }
     var name by remember { mutableStateOf(label) }
     var picture by remember { mutableStateOf<Uri?>(null) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) picture = uri }
+    val pick = rememberStrataPicker { result -> result.uri?.let { picture = it } }
     val samePackage = stringResource(R.string.apk_clone_choose_different)
     val problem = if (pkg.isBlank()) null else ApkCloner.validatePackage(pkg) ?: (if (pkg == oldPackage) samePackage else null)
     AlertDialog(
@@ -501,7 +500,7 @@ internal fun CloneApkDialog(
                         )
                     }
                     if (picture != null) TextButton(onClick = { picture = null }) { Text(stringResource(R.string.apk_clone_reset)) }
-                    TextButton(onClick = { pick.launch(arrayOf("image/*")) }, modifier = Modifier.testTag("clone_icon")) { Text(stringResource(R.string.apk_clone_change)) }
+                    TextButton(onClick = { pick.open("image/*") }, modifier = Modifier.testTag("clone_icon")) { Text(stringResource(R.string.apk_clone_change)) }
                 }
             }
         },

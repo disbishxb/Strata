@@ -73,13 +73,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.text.StgxGrammar
 import dev.cluvex.strata.core.text.StgxParser
 import dev.cluvex.strata.core.text.StgxRegistry
 import dev.cluvex.strata.feature.editor.TextMateEngine
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
 import dev.cluvex.strata.ui.expressive.Art
 import dev.cluvex.strata.ui.expressive.ExpressiveEmptyState
 import dev.cluvex.strata.ui.expressive.MorphLoader
@@ -118,20 +117,16 @@ fun GrammarPage(onBack: () -> Unit) {
     var importedPreview by remember { mutableStateOf<Map<String, Map<String, String>>>(emptyMap()) }
     var importedReady by remember { mutableStateOf(false) }
 
-    val pickStgx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
+    val pickStgx = rememberStrataPicker { result ->
+        val source = result.paths.firstOrNull()
+        if (source != null) {
             val appContext = context.applicationContext
             scope.launch(Dispatchers.IO) {
                 runCatching {
-                    val name = appContext.contentResolver.query(uri, null, null, null, null)?.use { c ->
-                        if (c.moveToFirst()) {
-                            val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                            if (idx >= 0) c.getString(idx) else null
-                        } else null
-                    } ?: "imported.stgx"
+                    val name = File(source).name.ifBlank { "imported.stgx" }
                     val dir = File(appContext.filesDir, "stgx_extensions").apply { mkdirs() }
                     val dest = File(dir, name)
-                    appContext.contentResolver.openInputStream(uri)?.use { input ->
+                    File(source).inputStream().use { input ->
                         dest.outputStream().use { output -> input.copyTo(output) }
                     }
                     StgxRegistry.reload(appContext)
@@ -251,7 +246,7 @@ fun GrammarPage(onBack: () -> Unit) {
                         )
                     }
                 }
-                FilledTonalIconButton(onClick = { pickStgx.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
+                FilledTonalIconButton(onClick = { pickStgx.open("*/*") }) {
                     Icon(Icons.Rounded.FileOpen, contentDescription = stringResource(R.string.grammar_import))
                 }
             }

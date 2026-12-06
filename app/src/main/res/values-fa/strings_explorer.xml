@@ -261,4 +261,17 @@
     <string name="explorer_rename_conflict_delete">حذف فایل موجود</string>
     <string name="explorer_rename_conflict_backup">نگه‌داشتن فایل موجود به‌عنوان پشتیبان</string>
     <string name="explorer_rename_backup_failed">ایجاد نسخه پشتیبان ممکن نشد</string>
+    <string name="picker_open_file">انتخاب فایل</string>
+    <string name="picker_open_files">انتخاب فایل‌ها</string>
+    <string name="picker_select_folder_title">انتخاب پوشه</string>
+    <string name="picker_select_folder">انتخاب این پوشه</string>
+    <string name="picker_save_file">ذخیره فایل</string>
+    <string name="picker_save_here">ذخیره در اینجا</string>
+    <string name="picker_file_name">نام فایل</string>
+    <string name="picker_overwrite_title">جایگزینی فایل؟</string>
+    <string name="picker_overwrite_message">%1$s از قبل وجود دارد. جایگزین شود؟</string>
+    <string name="picker_exit">خروج</string>
+    <string name="picker_current_folder">پوشه فعلی: %1$s</string>
+    <string name="picker_selected_count">%1$d مورد انتخاب شد</string>
+    <string name="picker_cannot_write">ذخیره در اینجا ممکن نیست: %1$s</string>
 </resources>

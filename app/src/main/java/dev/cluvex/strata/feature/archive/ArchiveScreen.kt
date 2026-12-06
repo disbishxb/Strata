@@ -4,8 +4,6 @@ import dev.cluvex.strata.ui.isolated
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +86,7 @@ import dev.cluvex.strata.feature.explorer.components.TransferDialog
 import dev.cluvex.strata.feature.explorer.components.PasswordField
 import dev.cluvex.strata.feature.explorer.components.TaskOverlay
 import dev.cluvex.strata.feature.export.ExportListDialog
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
 import dev.cluvex.strata.core.archive.ArchiveReader
 import dev.cluvex.strata.core.fs.LocalFileAccess
 import dev.cluvex.strata.core.root.RootManager
@@ -142,8 +141,9 @@ fun ArchiveScreen(
     }
     LaunchedEffect(s.passwordNeeded) { if (s.passwordNeeded) dialog = ArchiveDialog.Password }
 
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+    val pick = rememberStrataPicker { result ->
+        val uris = result.uris
+        if (uris.isEmpty()) return@rememberStrataPicker
         scope.launch {
             val staged = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 val dir = File(context.cacheDir, "archive-add/${System.nanoTime()}").apply { mkdirs() }
@@ -239,7 +239,7 @@ fun ArchiveScreen(
                             IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.archive_options)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (s.canUpdate) {
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.archive_add_files)) }, onClick = { menu = false; pick.launch(arrayOf("*/*")) })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.archive_add_files)) }, onClick = { menu = false; pick.openMultiple("*/*") })
                                 }
                                 if (s.isApk) {
                                     DropdownMenuItem(text = { Text(stringResource(R.string.common_sign_apk)) }, onClick = { menu = false; actions.onSignApk(s.path) })
