@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Key
@@ -112,6 +113,7 @@ import dev.cluvex.strata.core.bookmarks.Bookmark
 import dev.cluvex.strata.core.model.DrawerBoxEntry
 import dev.cluvex.strata.core.model.DrawerComponent
 import dev.cluvex.strata.core.model.MotionStyle
+import dev.cluvex.strata.core.plugin.PluginRuntime
 import dev.cluvex.strata.core.remote.RemoteConnection
 import dev.cluvex.strata.core.util.Formatters
 import dev.cluvex.strata.ui.expressive.MorphShape
@@ -138,6 +140,7 @@ class DrawerActions(
     val onVault: () -> Unit = {},
     val onCommandRunner: () -> Unit = {},
     val onDrawerBox: () -> Unit = {},
+    val onPluginShortcut: (PluginRuntime.Shortcut) -> Unit = {},
 )
 
 private class Place(@StringRes val label: Int, val icon: ImageVector, val folder: String, val shape: RoundedPolygon)
@@ -251,7 +254,7 @@ fun StrataDrawerContent(
         )
 
         SectionTitle(stringResource(R.string.common_tools), Modifier.stagger())
-        val released = drawerBox.filter { !it.stowed }
+        val released = drawerBox.filter { !it.stowed && !PluginRuntime.isDrawerHidden(it.component.name) }
         if (released.isNotEmpty()) {
             val links = released.map { entry ->
                 when (entry.component) {
@@ -268,6 +271,18 @@ fun StrataDrawerContent(
             DrawerGroup(links, MaterialShapes.Cookie9Sided, Modifier.stagger())
         }
 
+        val shortcuts = PluginRuntime.shortcuts()
+        if (shortcuts.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.plugin_shortcuts), Modifier.stagger())
+            DrawerGroup(
+                shortcuts.map { shortcut ->
+                    DrawerLink(shortcut.title, pluginShortcutIcon(shortcut.icon)) { actions.onPluginShortcut(shortcut) }
+                },
+                MaterialShapes.Cookie9Sided,
+                Modifier.stagger(),
+            )
+        }
+
         VaultCard(actions.onVault, Modifier.stagger().padding(top = 22.dp))
 
         Row(
@@ -278,6 +293,13 @@ fun StrataDrawerContent(
             FooterButton(stringResource(R.string.common_settings), Icons.Rounded.Settings, leading = false, modifier = Modifier.weight(1f), onClick = actions.onSettings)
         }
     }
+}
+
+private fun pluginShortcutIcon(name: String?): ImageVector = when (name?.lowercase()) {
+    "terminal" -> Icons.Rounded.Terminal
+    "folder" -> Icons.Rounded.Folder
+    "link", "web", "url" -> Icons.Rounded.Link
+    else -> Icons.Rounded.Extension
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

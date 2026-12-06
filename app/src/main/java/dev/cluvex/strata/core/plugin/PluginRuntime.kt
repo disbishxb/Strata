@@ -17,12 +17,22 @@ object PluginRuntime {
         val durationMs: Int,
     )
 
+    data class Shortcut(
+        val pluginId: String,
+        val title: String,
+        val url: String,
+        val icon: String?,
+    )
+
     private data class Snapshot(
         val text: Map<String, String> = emptyMap(),
         val accent: Int? = null,
         val wallpaperColors: Boolean? = null,
         val splash: SplashSpec? = null,
         val open: Map<String, PluginOpen> = emptyMap(),
+        val hiddenDrawer: Set<String> = emptySet(),
+        val hiddenSettings: Set<String> = emptySet(),
+        val shortcuts: List<Shortcut> = emptyList(),
     )
 
     @Volatile
@@ -38,6 +48,9 @@ object PluginRuntime {
         var wallpaper: Boolean? = null
         var splash: SplashSpec? = null
         val open = LinkedHashMap<String, PluginOpen>()
+        val hiddenDrawer = LinkedHashSet<String>()
+        val hiddenSettings = LinkedHashSet<String>()
+        val shortcuts = ArrayList<Shortcut>()
         for (plugin in plugins) {
             plugin.texts.forEach { (key, value) ->
                 if (key.isNotBlank() && value.length <= 20_000) text[normalizeTextKey(key)] = value
@@ -45,13 +58,24 @@ object PluginRuntime {
             plugin.ui?.accent?.let { raw -> accent = parseColor(raw) ?: accent }
             plugin.ui?.wallpaperColors?.let { wallpaper = it }
             if (splash == null) splash = splashOf(plugin)
+            plugin.ui?.hideDrawer?.forEach { hiddenDrawer += it.trim().uppercase(Locale.ROOT) }
+            plugin.ui?.hideSettings?.forEach { hiddenSettings += it.trim().uppercase(Locale.ROOT) }
+            plugin.ui?.shortcuts?.forEach { shortcut ->
+                if (shortcut.title.isBlank() || shortcut.url.isBlank()) return@forEach
+                shortcuts += Shortcut(
+                    pluginId = plugin.id,
+                    title = shortcut.title.take(80),
+                    url = shortcut.url,
+                    icon = shortcut.icon,
+                )
+            }
             plugin.actions.open.forEach { (extension, handler) ->
                 val key = extension.trim().trimStart('.').lowercase(Locale.ROOT)
                 if (key.isNotBlank()) open[key] = handler
             }
         }
         synchronized(textCache) { textCache.clear() }
-        snapshot = Snapshot(text, accent, wallpaper, splash, open)
+        snapshot = Snapshot(text, accent, wallpaper, splash, open, hiddenDrawer, hiddenSettings, shortcuts)
     }
 
     fun appearance(prefs: AppearancePrefs): AppearancePrefs {
@@ -68,6 +92,12 @@ object PluginRuntime {
     }
 
     fun splash(): SplashSpec? = snapshot.splash
+
+    fun isDrawerHidden(component: String): Boolean = component.uppercase(Locale.ROOT) in snapshot.hiddenDrawer
+
+    fun isSettingsPageHidden(page: String): Boolean = page.uppercase(Locale.ROOT) in snapshot.hiddenSettings
+
+    fun shortcuts(): List<Shortcut> = snapshot.shortcuts
 
     fun textFor(base: Resources, id: Int): String? {
         val text = snapshot.text

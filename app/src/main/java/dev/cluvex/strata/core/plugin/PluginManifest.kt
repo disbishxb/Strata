@@ -13,18 +13,24 @@ data class PluginManifest(
     val version: String = "1.0",
     val author: String? = null,
     val description: String? = null,
+    val credential: String,
     val api: Int = PluginManifest.API,
     val capabilities: List<String> = emptyList(),
 ) {
+    val isOfficial: Boolean get() = credential.startsWith(OFFICIAL_PREFIX)
+
     companion object {
-        const val API = 1
+        const val API = 2
+        const val OFFICIAL_PREFIX = "strata.official."
         private val ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+        private val CREDENTIAL = Regex("[A-Za-z0-9][A-Za-z0-9._-]{3,127}")
 
         fun parse(text: String): PluginManifest {
             val manifest = PluginJson.json.decodeFromString<PluginManifest>(text)
             require(manifest.id.matches(ID)) { "id" }
             require(manifest.name.isNotBlank() && manifest.name.length <= 80) { "name" }
             require(manifest.version.isNotBlank() && manifest.version.length <= 32) { "version" }
+            require(manifest.credential.matches(CREDENTIAL)) { "credential" }
             require(manifest.api in 1..API) { "api" }
             return manifest
         }
@@ -36,6 +42,9 @@ data class PluginUi(
     val accent: String? = null,
     val wallpaperColors: Boolean? = null,
     val splash: PluginSplash? = null,
+    val hideDrawer: List<String> = emptyList(),
+    val hideSettings: List<String> = emptyList(),
+    val shortcuts: List<PluginShortcut> = emptyList(),
 )
 
 @Serializable
@@ -46,6 +55,13 @@ data class PluginSplash(
     val image: String? = null,
     val sound: String? = null,
     val durationMs: Int = 1800,
+)
+
+@Serializable
+data class PluginShortcut(
+    val title: String,
+    val url: String,
+    val icon: String? = null,
 )
 
 @Serializable
@@ -64,7 +80,6 @@ data class PluginOpen(
 
 object PluginJson {
     val json = Json { ignoreUnknownKeys = true; isLenient = true }
-    val strict = Json { ignoreUnknownKeys = false }
 
     fun manifest(text: String): PluginManifest = PluginManifest.parse(text)
 

@@ -132,6 +132,7 @@ import dev.cluvex.strata.feature.hex.HexEditorScreen
 import dev.cluvex.strata.feature.keys.ImportKeyDialog
 import dev.cluvex.strata.feature.keys.SigningKeysScreen
 import dev.cluvex.strata.feature.plugin.PluginBackend
+import dev.cluvex.strata.feature.plugin.PluginPackageSheet
 import dev.cluvex.strata.feature.plugin.PluginsScreen
 import dev.cluvex.strata.feature.markdown.MarkdownScreen
 import dev.cluvex.strata.feature.media.FontViewerScreen
@@ -199,6 +200,7 @@ sealed interface Route {
 
 private sealed interface OpenDialog {
     data class StgxAction(val path: String) : OpenDialog
+    data class PluginPackage(val path: String) : OpenDialog
     data class Apk(val path: String) : OpenDialog
     data class SplitInstall(val path: String) : OpenDialog
     data class OpenWith(val item: FileItem) : OpenDialog
@@ -385,6 +387,10 @@ fun AppShell(
             openDialog = OpenDialog.StgxAction(item.path)
             return
         }
+        if (item.extension == "strp") {
+            openDialog = OpenDialog.PluginPackage(item.path)
+            return
+        }
         PluginBackend.handlerFor(item.extension)?.let { handler ->
             if (PluginBackend.open(context, item, handler) { opener -> openWith(item, opener) }) return
         }
@@ -484,6 +490,11 @@ fun AppShell(
                             vm.openVault()
                             scope.launch { drawerState.close() }
                             stack.clear()
+                        },
+                        onPluginShortcut = { shortcut ->
+                            scope.launch { drawerState.close() }
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(shortcut.url))) }
+                                .onFailure { message(tr(R.string.plugin_shortcut_failed)) }
                         },
                         onCommandRunner = { push(Route.CommandRunner) },
                         onDrawerBox = { push(Route.DrawerBox) },
@@ -638,6 +649,12 @@ fun AppShell(
                 }
             }
         }
+        is OpenDialog.PluginPackage -> PluginPackageSheet(
+            path = d.path,
+            onDismiss = { openDialog = null },
+            onMessage = ::message,
+            onManage = { stack.push(Route.Plugins) },
+        )
         is OpenDialog.Apk -> ApkDialog(
             path = d.path,
             policy = policy,

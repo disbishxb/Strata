@@ -225,6 +225,11 @@ private fun PluginCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Text(
+                        stringResource(if (plugin.isOfficial) R.string.plugin_official else R.string.plugin_third_party),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (plugin.isOfficial) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                    )
                 }
                 Switch(checked = plugin.enabled, onCheckedChange = onToggle, modifier = Modifier.testTag("plugin-switch"))
             }
@@ -237,7 +242,7 @@ private fun PluginCard(
                 }
             }
             Text(
-                stringResource(R.string.plugin_credential, plugin.credentialShort()),
+                stringResource(R.string.plugin_credential, plugin.credential),
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -270,9 +275,21 @@ private fun PluginDetails(plugin: InstalledPlugin, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text(
+                    stringResource(if (plugin.isOfficial) R.string.plugin_official else R.string.plugin_third_party),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (plugin.isOfficial) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                )
                 Text(stringResource(R.string.plugin_credential_full), style = MaterialTheme.typography.labelMedium)
                 SelectionContainer {
                     Text(plugin.credential, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                }
+                if (!plugin.isOfficial) {
+                    Text(
+                        stringResource(R.string.plugin_third_party_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (plugin.grammars.isNotEmpty()) {
                     Text(stringResource(R.string.plugin_bundled_grammars, plugin.grammars.joinToString { it.name }))
@@ -303,5 +320,6 @@ private fun errorRes(error: PluginError?): Int = when (error) {
     PluginError.EXISTS -> R.string.plugin_error_exists
     PluginError.UNSAFE_PATH -> R.string.plugin_error_unsafe
     PluginError.TOO_LARGE -> R.string.plugin_error_large
+    PluginError.CREDENTIAL_IN_USE -> R.string.plugin_error_credential
     PluginError.IO, null -> R.string.plugin_error_io
 }

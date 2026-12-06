@@ -291,4 +291,19 @@
     <string name="plugin_error_io">ошибка ввода-вывода</string>
     <string name="plugin_empty_body">Поместите пакет .strp в любое место и нажмите +, чтобы установить. Плагин может менять текст, тему и заставку, добавлять обработчики открытия или встроенные грамматики .stgx.</string>
     <string name="plugin_restart_hint">Изменения вступят в силу после повторного открытия Strata.</string>
+    <string name="plugin_file_kind">Плагин Strata</string>
+    <string name="plugin_official">Официальный</string>
+    <string name="plugin_third_party">Сторонний</string>
+    <string name="plugin_third_party_note">Сторонние плагины могут менять текст, тему и обработчики открытия. Устанавливайте только доверенные пакеты.</string>
+    <string name="plugin_package_title">Пакет плагина Strata</string>
+    <string name="plugin_package_reading">Чтение пакета…</string>
+    <string name="plugin_package_install">Установить плагин</string>
+    <string name="plugin_package_replace">Заменить плагин</string>
+    <string name="plugin_package_installed_version">Установленная версия: %1$s</string>
+    <string name="plugin_package_invalid">Недопустимый пакет плагина: %1$s</string>
+    <string name="plugin_package_manage">Управление плагинами</string>
+    <string name="plugin_package_clash">Учётные данные уже используются: %1$s</string>
+    <string name="plugin_error_credential">учётные данные уже используются</string>
+    <string name="plugin_shortcuts">Ярлыки плагинов</string>
+    <string name="plugin_shortcut_failed">Не удалось открыть этот ярлык</string>
 </resources>

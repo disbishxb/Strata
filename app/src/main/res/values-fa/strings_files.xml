@@ -289,4 +289,19 @@
     <string name="plugin_error_io">خطای ورودی-خروجی</string>
     <string name="plugin_empty_body">بسته .strp را هر جا قرار دهید و برای نصب + را بزنید. افزونه می‌تواند متن، پوسته و صفحه شروع را تغییر دهد، بازکننده اضافه کند یا دستورهای .stgx همراه داشته باشد.</string>
     <string name="plugin_restart_hint">تغییرات پس از باز کردن دوبارهٔ Strata اعمال می‌شوند.</string>
+    <string name="plugin_file_kind">افزونهٔ Strata</string>
+    <string name="plugin_official">رسمی</string>
+    <string name="plugin_third_party">شخص ثالث</string>
+    <string name="plugin_third_party_note">افزونه‌های شخص ثالث می‌توانند متن، پوسته و گرداننده‌های باز کردن را تغییر دهند. فقط بسته‌های مورد اعتماد را نصب کنید.</string>
+    <string name="plugin_package_title">بستهٔ افزونهٔ Strata</string>
+    <string name="plugin_package_reading">در حال خواندن بسته…</string>
+    <string name="plugin_package_install">نصب افزونه</string>
+    <string name="plugin_package_replace">جایگزینی افزونه</string>
+    <string name="plugin_package_installed_version">نسخهٔ نصب‌شده: %1$s</string>
+    <string name="plugin_package_invalid">بستهٔ افزونهٔ معتبر نیست: %1$s</string>
+    <string name="plugin_package_manage">مدیریت افزونه‌ها</string>
+    <string name="plugin_package_clash">اعتبارنامه قبلاً توسط %1$s استفاده شده است</string>
+    <string name="plugin_error_credential">اعتبارنامه قبلاً استفاده شده است</string>
+    <string name="plugin_shortcuts">میان‌برهای افزونه</string>
+    <string name="plugin_shortcut_failed">این میان‌بر باز نمی‌شود</string>
 </resources>

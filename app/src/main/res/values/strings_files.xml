@@ -262,7 +262,7 @@
     <string name="apps_backend_privileged">Privileged system app</string>
     <string name="plugin_install">Install plugin</string>
     <string name="plugin_version_author">v%1$s · %2$s</string>
-    <string name="plugin_credential">Credential %1$s</string>
+    <string name="plugin_credential">Credential: %1$s</string>
     <string name="plugin_credential_full">Full credential</string>
     <string name="plugin_details">Details</string>
     <string name="plugin_author">Author: %1$s</string>
@@ -289,4 +289,19 @@
     <string name="plugin_error_io">I/O error</string>
     <string name="plugin_empty_body">Put a .strp plugin package anywhere, then tap + to install it. Plugins can override text, theme and splash, add open handlers, or bundle .stgx grammars.</string>
     <string name="plugin_restart_hint">Changes take effect after you reopen Strata.</string>
+    <string name="plugin_file_kind">Strata plugin</string>
+    <string name="plugin_official">Official</string>
+    <string name="plugin_third_party">Third-party</string>
+    <string name="plugin_third_party_note">Third-party plugins can change text, theme and open handlers. Only install packages you trust.</string>
+    <string name="plugin_package_title">Strata plugin package</string>
+    <string name="plugin_package_reading">Reading package…</string>
+    <string name="plugin_package_install">Install plugin</string>
+    <string name="plugin_package_replace">Replace plugin</string>
+    <string name="plugin_package_installed_version">Installed version: %1$s</string>
+    <string name="plugin_package_invalid">Not a valid plugin package: %1$s</string>
+    <string name="plugin_package_manage">Manage plugins</string>
+    <string name="plugin_package_clash">Credential already used by %1$s</string>
+    <string name="plugin_error_credential">credential already used</string>
+    <string name="plugin_shortcuts">Plugin shortcuts</string>
+    <string name="plugin_shortcut_failed">Can't open this shortcut</string>
 </resources>

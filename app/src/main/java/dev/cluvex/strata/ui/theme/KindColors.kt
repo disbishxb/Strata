@@ -17,6 +17,7 @@ object KindPalette {
         FileKind.AUDIO -> 60.0
         FileKind.ARCHIVE -> 85.0
         FileKind.APK -> 140.0
+        FileKind.PLUGIN -> 280.0
         FileKind.CODE -> 265.0
         FileKind.PYTHON -> 265.0
         FileKind.SHELL -> 220.0

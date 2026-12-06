@@ -21,11 +21,12 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.cluvex.strata.core.model.FileItem
 
 enum class FileKind {
-    FOLDER, IMAGE, VIDEO, AUDIO, ARCHIVE, APK, CODE, SHELL, PYTHON, TEXT, JSON, PDF, FONT, DOCUMENT, ENCRYPTED, BINARY, SIGNING_KEY;
+    FOLDER, IMAGE, VIDEO, AUDIO, ARCHIVE, APK, PLUGIN, CODE, SHELL, PYTHON, TEXT, JSON, PDF, FONT, DOCUMENT, ENCRYPTED, BINARY, SIGNING_KEY;
 
     val icon: ImageVector
 
@@ -36,6 +37,7 @@ enum class FileKind {
             AUDIO -> Icons.Rounded.Audiotrack
             ARCHIVE -> Icons.Rounded.FolderZip
             APK -> Icons.Rounded.Android
+            PLUGIN -> Icons.Rounded.Widgets
             CODE -> Icons.Rounded.Code
             SHELL -> Icons.Rounded.Terminal
             PYTHON -> Icons.Rounded.Code
@@ -58,6 +60,7 @@ enum class FileKind {
             AUDIO -> R.string.model_open_as_audio
             ARCHIVE -> R.string.files_kind_archive
             APK -> R.string.files_kind_apk
+            PLUGIN -> R.string.plugin_file_kind
             CODE -> R.string.files_kind_code
             SHELL -> R.string.files_kind_code
             PYTHON -> R.string.files_kind_code
@@ -113,6 +116,7 @@ object FileKinds {
         return when {
             item.name.endsWith(".apk.1", ignoreCase = true) -> FileKind.APK
             ext == "apk" -> FileKind.APK
+            ext == "strp" -> FileKind.PLUGIN
             ext == "json" -> FileKind.JSON
             ext == "pdf" -> FileKind.PDF
             ext == "senc" -> FileKind.ENCRYPTED

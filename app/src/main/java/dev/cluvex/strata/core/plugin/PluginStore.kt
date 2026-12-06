@@ -5,6 +5,7 @@ import dev.cluvex.strata.core.text.StgxRegistry
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 enum class PluginError {
@@ -15,6 +16,7 @@ enum class PluginError {
     UNSAFE_PATH,
     TOO_LARGE,
     IO,
+    CREDENTIAL_IN_USE,
 }
 
 class PluginException(val error: PluginError, cause: Throwable? = null) : IOException(error.name, cause)
@@ -22,7 +24,6 @@ class PluginException(val error: PluginError, cause: Throwable? = null) : IOExce
 data class InstalledPlugin(
     val manifest: PluginManifest,
     val dir: File,
-    val credential: String,
     val enabled: Boolean,
     val texts: Map<String, String>,
     val ui: PluginUi?,
@@ -31,6 +32,8 @@ data class InstalledPlugin(
     val installedAt: Long,
 ) {
     val id: String get() = manifest.id
+    val credential: String get() = manifest.credential
+    val isOfficial: Boolean get() = manifest.isOfficial
 
     val capabilities: List<String>
         get() = buildList {
@@ -39,16 +42,24 @@ data class InstalledPlugin(
             if (actions.open.isNotEmpty()) add("backend")
             if (grammars.isNotEmpty()) add("grammar")
         }
+}
 
-    fun credentialShort(): String = credential.take(8)
+sealed interface PluginPreview {
+    data class Invalid(val error: PluginError) : PluginPreview
+
+    data class Ready(
+        val manifest: PluginManifest,
+        val installed: InstalledPlugin?,
+        val credentialOwner: InstalledPlugin?,
+    ) : PluginPreview
 }
 
 object PluginStore {
     private const val MAX_ARCHIVE_BYTES = 64L * 1024 * 1024
+    private const val MAX_MANIFEST_BYTES = 256 * 1024
     private const val MAX_ENTRIES = 2000
     private const val PLUGIN_DIR = "plugins"
     private const val GRAMMAR_DIR = "stgx_extensions"
-    private const val CREDENTIAL = ".credential"
     private const val DISABLED = ".disabled"
     private const val INSTALLED = ".installed"
 
@@ -62,6 +73,23 @@ object PluginStore {
             .sortedBy { it.manifest.name.lowercase() }
     }
 
+    fun preview(context: Context, source: File): PluginPreview {
+        if (!source.isFile) return PluginPreview.Invalid(PluginError.INVALID_ARCHIVE)
+        if (source.length() > MAX_ARCHIVE_BYTES) return PluginPreview.Invalid(PluginError.TOO_LARGE)
+        val manifest = try {
+            readManifest(source)
+        } catch (e: PluginException) {
+            return PluginPreview.Invalid(e.error)
+        } catch (e: Throwable) {
+            return PluginPreview.Invalid(PluginError.INVALID_ARCHIVE)
+        }
+        val installed = File(pluginsDir(context), manifest.id).takeIf { it.isDirectory }?.let { read(it) }
+        val owner = list(context).firstOrNull {
+            it.manifest.credential == manifest.credential && it.manifest.id != manifest.id
+        }
+        return PluginPreview.Ready(manifest, installed, owner)
+    }
+
     fun install(context: Context, source: File, replace: Boolean): InstalledPlugin {
         if (!source.isFile) throw PluginException(PluginError.INVALID_ARCHIVE)
         if (source.length() > MAX_ARCHIVE_BYTES) throw PluginException(PluginError.TOO_LARGE)
@@ -73,10 +101,12 @@ object PluginStore {
             val manifestText = File(root, "manifest.json").readText()
             val manifest = runCatching { PluginJson.manifest(manifestText) }
                 .getOrElse { throw PluginException(PluginError.INVALID_MANIFEST, it) }
+            val clash = list(context).firstOrNull {
+                it.manifest.credential == manifest.credential && it.manifest.id != manifest.id
+            }
+            if (clash != null) throw PluginException(PluginError.CREDENTIAL_IN_USE)
             val dest = File(plugins, manifest.id)
             if (dest.exists() && !replace) throw PluginException(PluginError.EXISTS)
-            val previous = dest.takeIf { it.exists() }?.let { read(it) }
-            val oldCredential = previous?.credential ?: readCredential(dest)
             val backup = if (dest.exists()) File(plugins, ".old-${manifest.id}-${UUID.randomUUID()}") else null
             if (backup != null) {
                 dest.renameTo(backup)
@@ -94,7 +124,6 @@ object PluginStore {
             }
             backup?.deleteRecursively()
             if (root != staging) staging.deleteRecursively()
-            writeCredential(dest, oldCredential ?: UUID.randomUUID().toString())
             File(dest, INSTALLED).writeText(System.currentTimeMillis().toString())
             File(dest, DISABLED).delete()
             removeGrammars(context, manifest.id)
@@ -139,12 +168,10 @@ object PluginStore {
         val texts = if (enabled) runCatching { PluginJson.strings(File(dir, "strings.json").readText()) }.getOrDefault(emptyMap()) else emptyMap()
         val ui = if (enabled) runCatching { PluginJson.ui(File(dir, "ui.json").readText()) }.getOrNull() else null
         val actions = if (enabled) runCatching { PluginJson.actions(File(dir, "actions.json").readText()) }.getOrNull() else null
-        val credential = readCredential(dir) ?: UUID.randomUUID().toString().also { writeCredential(dir, it) }
         val installedAt = File(dir, INSTALLED).takeIf { it.isFile }?.readText()?.toLongOrNull() ?: dir.lastModified()
         return InstalledPlugin(
             manifest = manifest,
             dir = dir,
-            credential = credential,
             enabled = enabled,
             texts = texts,
             ui = ui,
@@ -152,6 +179,31 @@ object PluginStore {
             grammars = grammarFiles(dir),
             installedAt = installedAt,
         )
+    }
+
+    private fun readManifest(source: File): PluginManifest {
+        val zip = try {
+            ZipFile(source)
+        } catch (e: IOException) {
+            throw PluginException(PluginError.INVALID_ARCHIVE, e)
+        }
+        zip.use {
+            val names = it.entries().asSequence()
+                .map { entry -> entry.name.replace('\\', '/').trimStart('/') }
+                .filter { name -> name.endsWith("/manifest.json") || name == "manifest.json" }
+                .toList()
+            val name = when {
+                "manifest.json" in names -> "manifest.json"
+                names.size == 1 && names[0].count { c -> c == '/' } == 1 -> names[0]
+                else -> throw PluginException(PluginError.MISSING_MANIFEST)
+            }
+            val entry = it.getEntry(name) ?: throw PluginException(PluginError.MISSING_MANIFEST)
+            if (entry.size > MAX_MANIFEST_BYTES) throw PluginException(PluginError.TOO_LARGE)
+            val text = it.getInputStream(entry).use { input -> input.readBytes().toString(Charsets.UTF_8) }
+            if (text.length > MAX_MANIFEST_BYTES) throw PluginException(PluginError.TOO_LARGE)
+            return runCatching { PluginJson.manifest(text) }
+                .getOrElse { failure -> throw PluginException(PluginError.INVALID_MANIFEST, failure) }
+        }
     }
 
     private fun extract(source: File, staging: File) {
@@ -219,13 +271,5 @@ object PluginStore {
 
     private fun removeGrammars(context: Context, id: String) {
         File(context.filesDir, GRAMMAR_DIR).listFiles { f -> f.name.startsWith("${id}__") }?.forEach { it.delete() }
-    }
-
-    private fun readCredential(dir: File): String? =
-        File(dir, CREDENTIAL).takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
-
-    private fun writeCredential(dir: File, value: String) {
-        dir.mkdirs()
-        File(dir, CREDENTIAL).writeText(value)
     }
 }

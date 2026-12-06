@@ -8,19 +8,11 @@ import java.io.File
 object HomeDir {
     fun ensure(filesDir: File): File {
         val home = File(filesDir, "home")
+        if (isSymlink(home) && !home.delete()) return home
+        if (!home.isDirectory) home.mkdirs()
         val target = Environment.getExternalStorageDirectory() ?: File("/sdcard")
-        if (isSymlink(home)) return home
-        if (!home.exists()) {
-            if (!symlink(home, target)) home.mkdirs()
-            return home
-        }
-        if (home.isDirectory && home.list().isNullOrEmpty() && home.delete()) {
-            if (symlink(home, target)) return home
-            home.mkdirs()
-            return home
-        }
-        val inside = File(home, "sdcard")
-        if (!inside.exists() && !isSymlink(inside)) symlink(inside, target)
+        val link = File(home, "sdcard")
+        if (!link.exists() && !isSymlink(link)) symlink(link, target)
         return home
     }
 

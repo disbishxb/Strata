@@ -288,4 +288,19 @@
     <string name="plugin_error_io">入出力エラー</string>
     <string name="plugin_empty_body">.strp プラグインパッケージを任意の場所に置き、右上の + でインストールします。テキスト、テーマ、スプラッシュを変更したり、オープン処理や .stgx 文法を追加できます。</string>
     <string name="plugin_restart_hint">変更は Strata を開き直すと反映されます。</string>
+    <string name="plugin_file_kind">Strata プラグイン</string>
+    <string name="plugin_official">公式</string>
+    <string name="plugin_third_party">サードパーティ</string>
+    <string name="plugin_third_party_note">サードパーティのプラグインはテキスト、テーマ、オープン処理を変更できます。信頼できるパッケージのみインストールしてください。</string>
+    <string name="plugin_package_title">Strata プラグインパッケージ</string>
+    <string name="plugin_package_reading">パッケージを読み込み中…</string>
+    <string name="plugin_package_install">プラグインをインストール</string>
+    <string name="plugin_package_replace">プラグインを置き換え</string>
+    <string name="plugin_package_installed_version">インストール済みバージョン: %1$s</string>
+    <string name="plugin_package_invalid">有効なプラグインパッケージではありません: %1$s</string>
+    <string name="plugin_package_manage">プラグインを管理</string>
+    <string name="plugin_package_clash">認証情報は %1$s が使用中です</string>
+    <string name="plugin_error_credential">認証情報は既に使用されています</string>
+    <string name="plugin_shortcuts">プラグインのショートカット</string>
+    <string name="plugin_shortcut_failed">このショートカットを開けません</string>
 </resources>

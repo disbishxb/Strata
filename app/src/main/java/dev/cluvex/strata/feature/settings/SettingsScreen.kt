@@ -63,6 +63,7 @@ import dev.cluvex.strata.R
 import dev.cluvex.strata.core.data.EditorPrefs
 import dev.cluvex.strata.core.data.SettingsRepository
 import dev.cluvex.strata.core.data.StrataSettings
+import dev.cluvex.strata.core.plugin.PluginRuntime
 import dev.cluvex.strata.core.i18n.tr
 import dev.cluvex.strata.core.i18n.trPlural
 import dev.cluvex.strata.core.model.ActionLayout
@@ -366,7 +367,9 @@ private fun SettingsHome(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("settings-search"),
         )
         if (query.isNotBlank()) {
-            val results = SettingsIndex.search(query, english)
+            val results = SettingsIndex.search(query, english).filterNot {
+                PluginRuntime.isSettingsPageHidden(it.page.name)
+            }
             if (results.isEmpty()) {
                 SettingNote(stringResource(R.string.settings_search_none, query))
             } else {
@@ -378,11 +381,16 @@ private fun SettingsHome(
             }
             return@SettingsPageScaffold
         }
-        SupportCard { onOpen(SettingsIndex.featured) }
+        if (!PluginRuntime.isSettingsPageHidden(SettingsIndex.featured.name)) {
+            SupportCard { onOpen(SettingsIndex.featured) }
+        }
         SettingsIndex.home.forEach { (group, pages) ->
-            SettingsGroup(stringResource(group)) {
-                pages.forEach { p ->
-                    link(tr(p.title), summary(p, settings, rootState), p.icon, p.tint) { onOpen(p) }
+            val visible = pages.filterNot { PluginRuntime.isSettingsPageHidden(it.name) }
+            if (visible.isNotEmpty()) {
+                SettingsGroup(stringResource(group)) {
+                    visible.forEach { p ->
+                        link(tr(p.title), summary(p, settings, rootState), p.icon, p.tint) { onOpen(p) }
+                    }
                 }
             }
         }
