@@ -271,7 +271,8 @@
     <string name="picker_overwrite_title">جایگزینی فایل؟</string>
     <string name="picker_overwrite_message">%1$s از قبل وجود دارد. جایگزین شود؟</string>
     <string name="picker_exit">خروج</string>
-    <string name="picker_current_folder">پوشه فعلی: %1$s</string>
-    <string name="picker_selected_count">%1$d مورد انتخاب شد</string>
     <string name="picker_cannot_write">ذخیره در اینجا ممکن نیست: %1$s</string>
+    <string name="picker_close">بستن</string>
+    <string name="picker_confirm_count">تأیید (%1$d)</string>
+    <string name="picker_system_root_title">انتخاب</string>
 </resources>

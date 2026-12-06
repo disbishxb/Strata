@@ -150,10 +150,5 @@ The above are **optional, non-mandatory requirements** (methodology-level hints)
 After modifying source code, maintain the documentation per the existing meta-rule documents; do not restate or redefine their rules here:
 
 - Routing docs: follow `docs/routing/en/00-overview.md`; after modifying source code, update the byte counts and responsibilities referenced by the corresponding volume.
-- Change records: follow `docs/changes/en/00-meta-rules.md`.
+- Release notes: user-visible and developer changes are summarized in `docs/release-notes/`; change-record documents are no longer maintained.
 - Those two documents are authoritative; this section is guidance only, and they win on conflict.
-
-### 4.1 Two cases for changes
-- **Case A (cross-version change):** A user-visible or developer change relative to the previous release. File it into `01` or `02` per `00-meta-rules.md`, and state that it is a cross-version change.
-- **Case B (single unreleased change):** Bugs found and fixed within the same version, or unreleased intermediate edits, are not recorded separately. Only revise content that remains inaccurate after the fix, or merge content that can be combined into a clearer account.
-

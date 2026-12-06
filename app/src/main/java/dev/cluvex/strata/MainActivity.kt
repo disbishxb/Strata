@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,11 +22,14 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.cluvex.strata.core.data.SettingsRepository
+import dev.cluvex.strata.core.plugin.PluginContext
+import dev.cluvex.strata.core.plugin.PluginRuntime
 import dev.cluvex.strata.core.data.StrataSettings
 import dev.cluvex.strata.core.i18n.L10n
 import dev.cluvex.strata.core.sound.UiSounds
 import dev.cluvex.strata.core.util.Formatters
 import dev.cluvex.strata.feature.pdf.ReaderSource
+import dev.cluvex.strata.feature.plugin.PluginSplashHost
 import dev.cluvex.strata.ui.AppShell
 import dev.cluvex.strata.ui.LocalSettings
 import dev.cluvex.strata.ui.LocalUiDensity
@@ -67,7 +71,8 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocales.wrap(newBase))
+        val wrapped = AppLocales.wrap(newBase)
+        super.attachBaseContext(if (PluginRuntime.hasTextOverrides(wrapped)) PluginContext(wrapped) else wrapped)
     }
 
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
@@ -121,16 +126,19 @@ class MainActivity : FragmentActivity() {
             StrataTheme(appearance = settings.appearance) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     CompositionLocalProvider(LocalUiDensity provides settings.uiDensity, LocalSettings provides settings) {
-                        AppLockGate(onTurnOff = { scope.launch { settingsRepo.editSecurity { it.copy(appLock = false) } } }) {
-                            AppShell(
-                                settings = settings,
-                                settingsRepo = settingsRepo,
-                                startPath = startPath,
-                                startPathOther = startPath2,
-                                incoming = incoming,
-                                incomingFile = incomingFile,
-                                onIncomingDone = { finish() },
-                            )
+                        Box(Modifier.fillMaxSize()) {
+                            AppLockGate(onTurnOff = { scope.launch { settingsRepo.editSecurity { it.copy(appLock = false) } } }) {
+                                AppShell(
+                                    settings = settings,
+                                    settingsRepo = settingsRepo,
+                                    startPath = startPath,
+                                    startPathOther = startPath2,
+                                    incoming = incoming,
+                                    incomingFile = incomingFile,
+                                    onIncomingDone = { finish() },
+                                )
+                            }
+                            PluginSplashHost()
                         }
                     }
                 }

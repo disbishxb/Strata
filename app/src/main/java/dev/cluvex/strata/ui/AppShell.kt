@@ -131,6 +131,7 @@ import dev.cluvex.strata.feature.explorer.ExplorerViewModel
 import dev.cluvex.strata.feature.hex.HexEditorScreen
 import dev.cluvex.strata.feature.keys.ImportKeyDialog
 import dev.cluvex.strata.feature.keys.SigningKeysScreen
+import dev.cluvex.strata.feature.plugin.PluginBackend
 import dev.cluvex.strata.feature.plugin.PluginsScreen
 import dev.cluvex.strata.feature.markdown.MarkdownScreen
 import dev.cluvex.strata.feature.media.FontViewerScreen
@@ -383,6 +384,9 @@ fun AppShell(
         if (item.extension == "stgx") {
             openDialog = OpenDialog.StgxAction(item.path)
             return
+        }
+        PluginBackend.handlerFor(item.extension)?.let { handler ->
+            if (PluginBackend.open(context, item, handler) { opener -> openWith(item, opener) }) return
         }
         when (val target = OpenResolver.resolve(item, settings.openDefaults)) {
             null -> openDialog = OpenDialog.OpenWith(item)

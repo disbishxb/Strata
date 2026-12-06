@@ -653,8 +653,8 @@ fun ExplorerScreen(
             leadingAction = {
                 TextButton(
                     onClick = {
-                        val home = File(context.filesDir, "home").apply { mkdirs() }
-                        vm.openPath(d.pane, home.absolutePath)
+                        val home = dev.cluvex.strata.core.util.HomeDir.path(context.filesDir)
+                        vm.openPath(d.pane, home)
                         dialog = Dialog.None
                     },
                 ) { Text(stringResource(R.string.explorer_strata_home)) }

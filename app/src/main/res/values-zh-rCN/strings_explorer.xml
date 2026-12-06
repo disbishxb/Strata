@@ -259,7 +259,8 @@
     <string name="picker_overwrite_title">替换文件？</string>
     <string name="picker_overwrite_message">%1$s 已存在，要替换吗？</string>
     <string name="picker_exit">退出</string>
-    <string name="picker_current_folder">当前文件夹：%1$s</string>
-    <string name="picker_selected_count">已选 %1$d 项</string>
     <string name="picker_cannot_write">无法保存到此位置：%1$s</string>
+    <string name="picker_close">关闭</string>
+    <string name="picker_confirm_count">确定(%1$d)</string>
+    <string name="picker_system_root_title">选择</string>
 </resources>

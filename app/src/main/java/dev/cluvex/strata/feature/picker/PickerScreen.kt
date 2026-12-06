@@ -1,29 +1,32 @@
 package dev.cluvex.strata.feature.picker
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
+import androidx.compose.material.icons.automirrored.rounded.NoteAdd
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -59,16 +62,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.cluvex.strata.R
-import dev.cluvex.strata.core.bookmarks.Bookmarks
 import dev.cluvex.strata.core.data.sortFor
 import dev.cluvex.strata.core.model.FileItem
 import dev.cluvex.strata.core.model.FolderSorts
 import dev.cluvex.strata.core.remote.RemoteUri
 import dev.cluvex.strata.core.util.Formatters
+import dev.cluvex.strata.core.util.HomeDir
 import dev.cluvex.strata.feature.explorer.ExplorerViewModel
 import dev.cluvex.strata.feature.explorer.Pane
 import dev.cluvex.strata.feature.explorer.components.BookmarkActions
 import dev.cluvex.strata.feature.explorer.components.BookmarksSheet
+import dev.cluvex.strata.feature.explorer.components.InputDialog
+import dev.cluvex.strata.feature.explorer.components.InputSelection
 import dev.cluvex.strata.feature.explorer.components.SortSheet
 import dev.cluvex.strata.feature.explorer.visibleItems
 import java.io.File
@@ -86,6 +91,7 @@ fun PickerScreen(
     val ui by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val active = ui.active
     val pane = ui.activePane
     val visible = remember(pane.path, pane.items, ui.settings) {
         visibleItems(pane, ui.settings, "")
@@ -98,14 +104,23 @@ fun PickerScreen(
     var bookmarksOpen by remember { mutableStateOf(false) }
     var saveOpen by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
+    var jumpOpen by remember { mutableStateOf(false) }
+    var newFolderOpen by remember { mutableStateOf(false) }
+    var newFileOpen by remember { mutableStateOf(false) }
+    var newMenu by remember { mutableStateOf(false) }
 
     val start = remember(initialPath) {
-        val f = File(initialPath)
-        if (f.isDirectory) f.absolutePath else f.parent ?: initialPath
+        if (RemoteUri.isRemote(initialPath)) {
+            initialPath
+        } else {
+            val f = File(initialPath)
+            if (f.isDirectory) f.absolutePath else f.parent ?: initialPath
+        }
     }
     LaunchedEffect(start) {
         vm.setActive(Pane.LEFT)
         vm.openPath(Pane.LEFT, start)
+        vm.openPath(Pane.RIGHT, start)
     }
     LaunchedEffect(ui.message) {
         val message = ui.message ?: return@LaunchedEffect
@@ -123,7 +138,11 @@ fun PickerScreen(
             saveOpen -> saveOpen = false
             bookmarksOpen -> bookmarksOpen = false
             sortOpen -> sortOpen = false
-            pane.history.canBack -> vm.goBack(Pane.LEFT)
+            jumpOpen -> jumpOpen = false
+            newFolderOpen -> newFolderOpen = false
+            newFileOpen -> newFileOpen = false
+            newMenu -> newMenu = false
+            pane.history.canBack -> vm.goBack(active)
             else -> onCancel()
         }
     }
@@ -133,20 +152,25 @@ fun PickerScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = {
-                        if (pane.history.canBack) vm.goBack(Pane.LEFT) else onCancel()
-                    }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    IconButton(onClick = onCancel) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.picker_close))
                     }
                 },
                 title = {
-                    Column {
-                        Text(stringResource(mode.titleRes()), style = MaterialTheme.typography.labelMedium)
+                    Column(
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClick = { jumpOpen = true },
+                            onLongClickLabel = stringResource(R.string.explorer_jump_to_path),
+                        ),
+                    ) {
+                        Text(stringResource(mode.titleRes()), style = MaterialTheme.typography.titleMedium)
                         Text(
                             ui.displayPath(pane.path),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
@@ -162,16 +186,17 @@ fun PickerScreen(
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.common_refresh)) },
                                 leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
-                                onClick = { menu = false; vm.refresh(Pane.LEFT) },
+                                onClick = { menu = false; vm.refresh(active) },
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.common_sort)) },
-                                leadingIcon = { Icon(Icons.Rounded.Sort, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null) },
                                 onClick = { menu = false; sortOpen = true },
                             )
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.picker_exit)) },
+                                leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) },
                                 onClick = { menu = false; onCancel() },
                             )
                         }
@@ -180,44 +205,56 @@ fun PickerScreen(
             )
         },
         bottomBar = {
-            if (mode != PickerMode.FILE) {
-                Surface(tonalElevation = 3.dp) {
+            Surface(tonalElevation = 3.dp) {
+                Column {
+                    when (mode) {
+                        PickerMode.FILE -> Unit
+                        PickerMode.FILES -> PickerActionButton(
+                            text = stringResource(R.string.picker_confirm_count, selectedFiles.size),
+                            enabled = selectedFiles.isNotEmpty(),
+                            onClick = { onPicked(selectedFiles.map { it.path }) },
+                        )
+                        PickerMode.DIRECTORY -> PickerActionButton(
+                            text = stringResource(R.string.picker_select_folder),
+                            enabled = true,
+                            onClick = { onPicked(listOf(pane.path)) },
+                        )
+                        PickerMode.SAVE -> PickerActionButton(
+                            text = stringResource(R.string.picker_save_here),
+                            enabled = true,
+                            onClick = { saveOpen = true },
+                        )
+                    }
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            when (mode) {
-                                PickerMode.FILES -> stringResource(R.string.picker_selected_count, selectedFiles.size)
-                                PickerMode.DIRECTORY -> stringResource(R.string.picker_current_folder, pane.path)
-                                PickerMode.SAVE -> stringResource(R.string.picker_current_folder, pane.path)
-                                PickerMode.FILE -> ""
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Button(
-                            enabled = when (mode) {
-                                PickerMode.FILES -> selectedFiles.isNotEmpty()
-                                else -> true
-                            },
-                            onClick = {
-                                when (mode) {
-                                    PickerMode.FILES -> onPicked(selectedFiles.map { it.path })
-                                    PickerMode.DIRECTORY -> onPicked(listOf(pane.path))
-                                    PickerMode.SAVE -> saveOpen = true
-                                    PickerMode.FILE -> Unit
-                                }
-                            },
-                        ) {
-                            Text(
-                                when (mode) {
-                                    PickerMode.FILES -> stringResource(R.string.common_select)
-                                    PickerMode.DIRECTORY -> stringResource(R.string.picker_select_folder)
-                                    PickerMode.SAVE -> stringResource(R.string.picker_save_here)
-                                    PickerMode.FILE -> stringResource(R.string.common_select)
-                                },
-                            )
+                        PickerNavButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back), pane.history.canBack) {
+                            vm.goBack(active)
+                        }
+                        PickerNavButton(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.model_browse_forward), pane.history.canForward) {
+                            vm.goForward(active)
+                        }
+                        Box {
+                            PickerNavButton(Icons.Rounded.CreateNewFolder, stringResource(R.string.common_new_folder), true) {
+                                newMenu = true
+                            }
+                            DropdownMenu(expanded = newMenu, onDismissRequest = { newMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.common_new_folder)) },
+                                    leadingIcon = { Icon(Icons.Rounded.CreateNewFolder, contentDescription = null) },
+                                    onClick = { newMenu = false; newFolderOpen = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.common_new_file)) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.NoteAdd, contentDescription = null) },
+                                    onClick = { newMenu = false; newFileOpen = true },
+                                )
+                            }
+                        }
+                        PickerNavButton(Icons.Rounded.ArrowUpward, stringResource(R.string.model_browse_up), pane.path != "/" && pane.path.isNotEmpty()) {
+                            vm.navigateUp(active)
                         }
                     }
                 }
@@ -245,11 +282,11 @@ fun PickerScreen(
                             checked = item.path in pane.selected,
                             onOpen = {
                                 if (item.isDirectory) {
-                                    vm.openPath(Pane.LEFT, item.path)
+                                    vm.openPath(active, item.path)
                                 } else {
                                     when (mode) {
                                         PickerMode.FILE -> onPicked(listOf(item.path))
-                                        PickerMode.FILES -> vm.toggleSelect(Pane.LEFT, item, sound = false)
+                                        PickerMode.FILES -> vm.toggleSelect(active, item, sound = false)
                                         PickerMode.SAVE, PickerMode.DIRECTORY -> Unit
                                     }
                                 }
@@ -286,7 +323,7 @@ fun PickerScreen(
             actions = BookmarkActions(
                 onOpen = { bookmark ->
                     bookmarksOpen = false
-                    vm.openBookmark(Pane.LEFT, bookmark)
+                    vm.openBookmark(active, bookmark)
                 },
                 onAddCurrent = { vm.addBookmarks(listOf(pane.path)) },
                 onUpdate = vm::updateBookmark,
@@ -296,6 +333,48 @@ fun PickerScreen(
                 onDeleteGroup = vm::deleteBookmarkGroup,
             ),
             onDismiss = { bookmarksOpen = false },
+        )
+    }
+
+    if (jumpOpen) {
+        InputDialog(
+            title = stringResource(R.string.explorer_jump_to_path),
+            label = stringResource(R.string.common_path),
+            initial = pane.path,
+            confirmText = stringResource(R.string.explorer_go),
+            select = InputSelection.ALL,
+            ltr = true,
+            leadingAction = {
+                TextButton(
+                    onClick = {
+                        val home = HomeDir.path(context.filesDir)
+                        vm.openPath(active, home)
+                        jumpOpen = false
+                    },
+                ) { Text(stringResource(R.string.explorer_strata_home)) }
+            },
+            onConfirm = { vm.openPath(active, it.trim()); jumpOpen = false },
+            onDismiss = { jumpOpen = false },
+        )
+    }
+
+    if (newFolderOpen) {
+        InputDialog(
+            title = stringResource(R.string.common_new_folder),
+            label = stringResource(R.string.explorer_new_name),
+            confirmText = stringResource(R.string.common_create),
+            onConfirm = { vm.newFolder(active, it); newFolderOpen = false },
+            onDismiss = { newFolderOpen = false },
+        )
+    }
+
+    if (newFileOpen) {
+        InputDialog(
+            title = stringResource(R.string.common_new_file),
+            label = stringResource(R.string.explorer_new_name),
+            confirmText = stringResource(R.string.common_create),
+            onConfirm = { vm.newFile(active, it); newFileOpen = false },
+            onDismiss = { newFileOpen = false },
         )
     }
 
@@ -326,6 +405,27 @@ fun PickerScreen(
     }
 }
 
+@Composable
+private fun PickerActionButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) { Text(text) }
+}
+
+@Composable
+private fun PickerNavButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(icon, contentDescription = description)
+    }
+}
+
 private fun PickerMode.titleRes(): Int = when (this) {
     PickerMode.FILE -> R.string.picker_open_file
     PickerMode.FILES -> R.string.picker_open_files
@@ -341,18 +441,17 @@ private fun PickerRow(
     onOpen: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingContent = {
+            Icon(
+                if (item.isDirectory) Icons.Rounded.Folder else Icons.AutoMirrored.Rounded.InsertDriveFile,
+                contentDescription = null,
+                tint = if (item.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
         supportingContent = {
             Text(
                 if (item.isDirectory) stringResource(R.string.common_folder) else Formatters.size(item.size),
                 style = MaterialTheme.typography.bodySmall,
-            )
-        },
-        leadingContent = {
-            Icon(
-                if (item.isDirectory) Icons.Rounded.Folder else Icons.Rounded.InsertDriveFile,
-                contentDescription = null,
-                tint = if (item.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
         trailingContent = {
@@ -363,7 +462,9 @@ private fun PickerRow(
             }
         },
         modifier = Modifier.clickable(onClick = onOpen),
-    )
+    ) {
+        Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable

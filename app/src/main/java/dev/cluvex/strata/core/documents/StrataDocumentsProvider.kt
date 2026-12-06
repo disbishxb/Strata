@@ -52,7 +52,7 @@ class StrataDocumentsProvider : DocumentsProvider() {
             when (column) {
                 Root.COLUMN_ROOT_ID -> row.add(ROOT_ID)
                 Root.COLUMN_DOCUMENT_ID -> row.add(base.absolutePath)
-                Root.COLUMN_TITLE -> row.add(context?.getString(R.string.explorer_internal_storage).orEmpty())
+                Root.COLUMN_TITLE -> row.add(context?.getString(R.string.picker_system_root_title).orEmpty())
                 Root.COLUMN_SUMMARY -> row.add(base.absolutePath)
                 Root.COLUMN_FLAGS -> row.add(
                     Root.FLAG_LOCAL_ONLY or Root.FLAG_SUPPORTS_CREATE or Root.FLAG_SUPPORTS_IS_CHILD,

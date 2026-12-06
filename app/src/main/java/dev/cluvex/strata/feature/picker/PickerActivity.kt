@@ -19,6 +19,8 @@ import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.cluvex.strata.core.data.SettingsRepository
+import dev.cluvex.strata.core.plugin.PluginContext
+import dev.cluvex.strata.core.plugin.PluginRuntime
 import dev.cluvex.strata.core.data.StrataSettings
 import dev.cluvex.strata.core.util.Formatters
 import dev.cluvex.strata.core.util.primaryLocale
@@ -51,7 +53,8 @@ class PickerActivity : FragmentActivity() {
     private var suggestedName: String = ""
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocales.wrap(newBase))
+        val wrapped = AppLocales.wrap(newBase)
+        super.attachBaseContext(if (PluginRuntime.hasTextOverrides(wrapped)) PluginContext(wrapped) else wrapped)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
