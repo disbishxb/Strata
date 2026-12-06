@@ -54,18 +54,42 @@ sealed interface ShareRequest {
 }
 
 object LanAddress {
+    private fun isPrivateV4(address: java.net.InetAddress): Boolean =
+        address is Inet4Address && address.isSiteLocalAddress && !address.isLoopbackAddress && !address.isLinkLocalAddress
+
+    private fun interfaceRank(name: String?): Int = when {
+        name == null -> 5
+        name.startsWith("ap") || name.startsWith("swlan") -> 0
+        name == "wlan0" -> 1
+        name.startsWith("wlan") -> 2
+        name == "eth0" -> 3
+        name.startsWith("eth") -> 4
+        else -> 5
+    }
+
     fun current(context: Context): String? {
         val cm = context.getSystemService(ConnectivityManager::class.java)
+        val activeName = runCatching { cm.getLinkProperties(cm.activeNetwork)?.interfaceName }.getOrNull()
         @Suppress("DEPRECATION")
         val fromNetworks = cm.allNetworks.asSequence().filter { n ->
-            cm.getNetworkCapabilities(n)?.let { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) } == true
-        }.mapNotNull { n -> cm.getLinkProperties(n)?.linkAddresses?.map { it.address }?.filterIsInstance<Inet4Address>()?.firstOrNull() }.firstOrNull()
-        if (fromNetworks != null) return fromNetworks.hostAddress
+            cm.getNetworkCapabilities(n)?.let {
+                !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                    (it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+            } == true
+        }.mapNotNull { n ->
+            cm.getLinkProperties(n)?.let { props ->
+                props.interfaceName to props.linkAddresses.map { it.address }.filter(::isPrivateV4)
+            }
+        }.flatMap { (name, addresses) -> addresses.asSequence().map { name to it } }
+            .sortedWith(compareBy({ interfaceRank(it.first) }, { if (it.first == activeName) 0 else 1 }))
+            .firstOrNull()
+        if (fromNetworks != null) return fromNetworks.second.hostAddress
         return runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
                 .filter { it.isUp && !it.isLoopback && (it.name.startsWith("wlan") || it.name.startsWith("ap") || it.name.startsWith("swlan") || it.name.startsWith("eth")) }
+                .sortedBy { interfaceRank(it.name) }
                 .flatMap { it.inetAddresses.toList() }
-                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
+                .firstOrNull(::isPrivateV4)?.hostAddress
         }.getOrNull()
     }
 }

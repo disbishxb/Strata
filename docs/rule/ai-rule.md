@@ -150,5 +150,6 @@ The above are **optional, non-mandatory requirements** (methodology-level hints)
 After modifying source code, maintain the documentation per the existing meta-rule documents; do not restate or redefine their rules here:
 
 - Routing docs: follow `docs/routing/en/00-overview.md`; after modifying source code, update the byte counts and responsibilities referenced by the corresponding volume.
-- Release notes: user-visible and developer changes are summarized in `docs/release-notes/`; change-record documents are no longer maintained.
+- Routing docs are a git submodule (`docs/routing` → `Strata-routing`). Commit and push changes in the submodule first, then commit the updated submodule pointer in this repository.
+- Release notes: user-visible and developer changes are summarized in `docs/release-notes/`.
 - Those two documents are authoritative; this section is guidance only, and they win on conflict.

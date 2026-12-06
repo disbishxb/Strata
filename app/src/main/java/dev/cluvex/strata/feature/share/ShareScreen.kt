@@ -94,6 +94,7 @@ fun ShareScreen(currentFolder: String, onBack: () -> Unit, privileged: Boolean =
         }
     }
     BackHandler(onBack = onBack)
+    val shownIp = (status.web?.url ?: status.ftp?.url)?.substringAfter("://")?.substringBefore(':') ?: ip
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun start(request: ShareRequest) {
         ShareService.clearError()
@@ -114,9 +115,9 @@ fun ShareScreen(currentFolder: String, onBack: () -> Unit, privileged: Boolean =
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(if (ip != null) Icons.Rounded.Wifi else Icons.Rounded.WifiOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(if (shownIp != null) Icons.Rounded.Wifi else Icons.Rounded.WifiOff, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
-                    ip?.let { stringResource(R.string.share_this_phone, it) } ?: stringResource(R.string.share_not_on_wifi),
+                    shownIp?.let { stringResource(R.string.share_this_phone, it) } ?: stringResource(R.string.share_not_on_wifi),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag("share-ip"),
                 )
