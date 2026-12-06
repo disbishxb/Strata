@@ -28,6 +28,7 @@ import dev.cluvex.strata.core.plugin.PluginError
 import dev.cluvex.strata.core.plugin.PluginException
 import dev.cluvex.strata.core.plugin.PluginPreview
 import dev.cluvex.strata.core.plugin.PluginStore
+import dev.cluvex.strata.ui.rememberSheetState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,6 +47,7 @@ fun PluginPackageSheet(
     var preview by remember(path) { mutableStateOf<PluginPreview?>(null) }
     var busy by remember(path) { mutableStateOf(false) }
     var error by remember(path) { mutableStateOf<Int?>(null) }
+    val sheetState = rememberSheetState(skipPartiallyExpanded = true)
 
     LaunchedEffect(path) {
         preview = withContext(Dispatchers.IO) {
@@ -53,7 +55,11 @@ fun PluginPackageSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    LaunchedEffect(preview) {
+        if (preview != null) sheetState.show()
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
