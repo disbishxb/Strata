@@ -257,7 +257,7 @@ fun SettingsScreen(
                 SettingsPage.OPENING -> OpeningPage(settings, act, back)
                 SettingsPage.SECURITY -> SecurityPage(settings, act, onOpenVault, back)
                 SettingsPage.BACKUP -> BackupPage(act, activeFolder, back)
-                SettingsPage.UPDATE -> UpdatePage(back)
+                SettingsPage.UPDATE -> UpdatePage(back, act, settings)
                 SettingsPage.ABOUT -> AboutPage(back)
                 SettingsPage.SUPPORT -> SupportPage(back)
                 null -> Unit

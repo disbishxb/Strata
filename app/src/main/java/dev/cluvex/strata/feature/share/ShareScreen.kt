@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,7 +58,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,11 +72,6 @@ import dev.cluvex.strata.ui.asPath
 import kotlinx.coroutines.delay
 import java.io.File
 import java.security.SecureRandom
-
-private fun randomCode(length: Int = 6): String {
-    val r = SecureRandom()
-    return buildString(length) { repeat(length) { append(r.nextInt(10)) } }
-}
 
 private fun randomPassword(length: Int = 8): String {
     val alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
@@ -156,23 +154,31 @@ private fun Running(share: RunningShare, how: String, onStop: () -> Unit, qr: Bo
             QrCode.generate("${share.url}/#code=${share.password}", 512)?.asImageBitmap()
         }
         if (image != null) {
-            Image(image, contentDescription = null, modifier = Modifier.size(200.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Image(image, contentDescription = null, modifier = Modifier.size(220.dp))
+            }
         }
         Text(
             stringResource(R.string.share_web_qr_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(share.url, style = MaterialTheme.typography.headlineSmall.asPath(), fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
+            Text(
+                share.url,
+                style = (if (qr) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium).asPath(),
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
             share.user?.let { Text(stringResource(R.string.share_user_value, it), fontFamily = FontFamily.Monospace) }
-            if (qr) {
-                Text(stringResource(R.string.share_web_pair_code, share.password), fontFamily = FontFamily.Monospace)
-            } else {
-                Text(stringResource(R.string.share_password_value, share.password), fontFamily = FontFamily.Monospace)
-            }
+            Text(stringResource(R.string.share_password_value, share.password), fontFamily = FontFamily.Monospace)
             if (share.guests) Text(stringResource(R.string.share_guests_value), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -210,16 +216,18 @@ private fun WebCard(running: RunningShare?, currentFolder: String, privileged: B
         }
         var folder by rememberSaveable { mutableStateOf(currentFolder) }
         var port by rememberSaveable { mutableStateOf("8080") }
+        var password by rememberSaveable { mutableStateOf(randomPassword()) }
         var allowUpload by rememberSaveable { mutableStateOf(true) }
         val problem = folderProblem(folder, privileged)
         val ltr = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr)
         Text(stringResource(R.string.share_web_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(folder, { folder = it.trim() }, label = { Text(stringResource(R.string.common_folder)) }, singleLine = true, textStyle = ltr, isError = problem != null, supportingText = problem?.let { id -> { Text(stringResource(id)) } }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(port, { port = it.filter(Char::isDigit).take(5) }, label = { Text(stringResource(R.string.remote_port)) }, singleLine = true, textStyle = ltr, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.common_password)) }, singleLine = true, textStyle = ltr, modifier = Modifier.fillMaxWidth())
         Toggle(stringResource(R.string.share_web_allow_upload), allowUpload) { allowUpload = it }
         Button(
-            onClick = { onStart(ShareRequest.Web(folder, port.toIntOrNull() ?: 8080, randomCode(), readOnly = !allowUpload)) },
-            enabled = enabled && problem == null && (port.toIntOrNull() ?: 0) in 1024..65535,
+            onClick = { onStart(ShareRequest.Web(folder, port.toIntOrNull() ?: 8080, password, readOnly = !allowUpload)) },
+            enabled = enabled && problem == null && password.isNotEmpty() && (port.toIntOrNull() ?: 0) in 1024..65535,
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier.testTag("start-web"),
         ) { Text(stringResource(R.string.share_start)) }

@@ -35,6 +35,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
 
     private var job: Job? = null
+    private var autoDownloadedVersion: String? = null
 
     fun check() {
         if (_state.value.checking || _state.value.downloading) return
@@ -76,6 +77,12 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
                 },
             )
         }
+    }
+
+    fun claimAutoDownload(version: String): Boolean {
+        if (autoDownloadedVersion == version) return false
+        autoDownloadedVersion = version
+        return true
     }
 
     fun download() {

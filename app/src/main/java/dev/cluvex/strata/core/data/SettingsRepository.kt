@@ -114,6 +114,8 @@ data class StrataSettings(
     val longPressMenu: List<ActionMenu> = ActionMenu.entries,
     val controlBackend: String = "AUTO",
     val drawerBox: List<DrawerBoxEntry> = DrawerBoxEntry.defaults(),
+    val updateAutoCheck: Boolean = true,
+    val updateAutoDownload: Boolean = false,
 )
 
 fun StrataSettings.sortFor(path: String): SortOrder = FolderSorts.effective(path, sortOrder, folderSorts)
@@ -219,6 +221,8 @@ class SettingsRepository(private val context: Context) {
         val CONTROL_BACKEND = stringPreferencesKey("control_backend")
         val CONTROL_BACKENDS = stringPreferencesKey("control_backends")
         val DRAWER_BOX = stringPreferencesKey("drawer_box")
+        val UPDATE_AUTO_CHECK = booleanPreferencesKey("update_auto_check")
+        val UPDATE_AUTO_DOWNLOAD = booleanPreferencesKey("update_auto_download")
 
         val BOOLEANS = listOf(
             SORT_DESC, DIRS_FIRST, SHOW_HIDDEN, DYNAMIC, PURE_BLACK, COLORFUL_ICONS, HAPTICS, SOUNDS, SOUNDS_IN_SILENT, THUMBNAILS, APK_ICONS, SHOW_DATE,
@@ -227,6 +231,7 @@ class SettingsRepository(private val context: Context) {
             EDITOR_LINE_NUMBERS, EDITOR_WHITESPACE, EDITOR_SYMBOL_BAR, EDITOR_AUTO_INDENT, EDITOR_AUTO_PAIRS, EDITOR_HIGHLIGHT_LINE,
             EDITOR_HIGHLIGHT_BRACKETS, EDITOR_PINCH_ZOOM, EDITOR_STICKY_SCROLL, EDITOR_INDENT_GUIDES, EDITOR_PIN_LINE_NUMBERS,
             EDITOR_CURSOR_ANIMATION, EDITOR_KEEP_SCREEN_ON, READER_KEEP_SCREEN, APP_LOCK, PERSIAN_CALENDAR, USE_THIRD_PARTY_INSTALLER,
+            UPDATE_AUTO_CHECK, UPDATE_AUTO_DOWNLOAD,
                     )
         val INTS = listOf(SEED, TRASH_CLEAN_DAYS, EDITOR_TAB_WIDTH)
         val FLOATS = listOf(TEXT_SCALE, EDITOR_TEXT_SIZE)
@@ -350,6 +355,10 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setControlBackend(value: String) = context.dataStore.edit { it[Keys.CONTROL_BACKEND] = value }
+
+    suspend fun setUpdateAutoCheck(value: Boolean) = context.dataStore.edit { it[Keys.UPDATE_AUTO_CHECK] = value }
+
+    suspend fun setUpdateAutoDownload(value: Boolean) = context.dataStore.edit { it[Keys.UPDATE_AUTO_DOWNLOAD] = value }
 
     suspend fun setDrawerBox(entries: List<DrawerBoxEntry>) = context.dataStore.edit {
         it[Keys.DRAWER_BOX] = DrawerBoxEntry.encode(entries)
@@ -482,6 +491,8 @@ class SettingsRepository(private val context: Context) {
             longPressMenu = decodeActionMenu(p[Keys.LONG_PRESS_MENU]),
             controlBackend = p[Keys.CONTROL_BACKEND] ?: "AUTO",
             drawerBox = DrawerBoxEntry.decode(p[Keys.DRAWER_BOX]),
+            updateAutoCheck = p[Keys.UPDATE_AUTO_CHECK] ?: true,
+            updateAutoDownload = p[Keys.UPDATE_AUTO_DOWNLOAD] ?: false,
         )
 
         private fun decodeActionMenu(raw: String?): List<ActionMenu> {

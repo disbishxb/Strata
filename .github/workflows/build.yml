@@ -96,7 +96,16 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64 universal; do
             cp "app/build/outputs/apk/release/app-${abi}-release.apk" "dist/Strata-v${version}-${abi}.apk"
           done
-          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          (cd dist && {
+            echo '# Check SHA256'
+            echo
+            echo '| SHA256 | File |'
+            echo '|---|---|'
+            for apk in *.apk; do
+              hash=$(sha256sum "$apk" | cut -d' ' -f1)
+              printf '| `%s` | `%s` |\n' "$hash" "$apk"
+            done
+          } > SHA256SUMS.md)
 
       - name: Upload the signed release APKs
         if: github.event_name != 'pull_request'
@@ -115,7 +124,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(grep '^strata.versionName=' gradle.properties | cut -d= -f2)
-          gh release create "$GITHUB_REF_NAME" dist/*             --title "Strata ${GITHUB_REF_NAME}"             --notes-file "docs/release-notes/${version}/RELEASE_NOTES.md"             --draft --verify-tag
+          sed -e "s/{{VERSION}}/${version}/g" -e "s/{{TAG}}/${GITHUB_REF_NAME}/g" \
+            "docs/release-notes/${version}/RELEASE_NOTES.md" > release-body.md
+          printf '\n' >> release-body.md
+          cat dist/SHA256SUMS.md >> release-body.md
+          gh release create "$GITHUB_REF_NAME" dist/*             --title "Strata ${GITHUB_REF_NAME}"             --notes-file release-body.md             --draft --verify-tag
+          rm -f release-body.md
 
       - name: Remove the signing key
         if: always()

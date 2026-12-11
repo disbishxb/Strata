@@ -51,7 +51,7 @@ sealed interface OpenTarget {
 object OpenResolver {
     val splitBundles = setOf("apks", "xapk", "apkm")
 
-    internal val browsable = setOf("zip", "mtz", "jar", "7z", "rar", "tar", "gz", "tgz", "bz2", "xz", "zst", "zstd", "war", "aar")
+    internal val browsable = setOf("zip", "mtz", "jar", "7z", "rar", "tar", "gz", "tgz", "tbz2", "bz2", "txz", "xz", "zst", "zstd", "tzst", "lz4", "tlz4", "war", "aar")
 
     val markdown = setOf("md", "markdown", "mdown", "mkd", "mkdn")
 

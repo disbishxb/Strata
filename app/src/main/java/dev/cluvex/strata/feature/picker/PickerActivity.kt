@@ -84,6 +84,7 @@ class PickerActivity : FragmentActivity() {
                             mode = mode,
                             initialPath = initialPath ?: defaultPath(),
                             suggestedName = suggestedName,
+                            mimeFilter = intent.getStringExtra(EXTRA_MIME),
                             onCancel = { finish() },
                             onPicked = ::finishWith,
                         )

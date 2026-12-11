@@ -1,6 +1,6 @@
 ## [English](README.md) | **简体中文** | [Русский](README_RU.md) | [فارسی](README_FA.md) | [日本語](README_JA.md)
 <p align="center">
-  <img src=".github/assets/poster_zh-rCN.png" alt="Strata，免费的 Android 开源文件管理器" width="100%">
+  <img src=".github/assets/poster_zh-rCN.png" alt="层韵，免费的 Android 开源文件管理器" width="100%">
 </p>
 
 <p align="center">
@@ -8,7 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-0F3D2E" alt="许可证：AGPL-3.0"></a>
 </p>
 
-**Strata** 是一款免费的 Android 开源文件管理器，为高级用户提供所需工具：双窗格、压缩包、APK 与 DEX 编辑、代码编辑器、网络存储以及加密保险箱。无广告、无账号、无追踪。
+**层韵** 是一款免费的 Android 开源文件管理器，为高级用户提供所需工具：双窗格、压缩包、APK 与 DEX 编辑、代码编辑器、网络存储以及加密保险箱。无广告、无账号、无追踪。
 
 **社区维护** → 派生自上游项目 [Strata](https://github.com/CluvexStudio/Strata)。欢迎在本仓库提交问题和拉取请求。
 
@@ -54,7 +54,7 @@ native/build.sh
 
 ## 支持开发者
 
-Strata 免费开源。如果它为你节省了时间，并且你希望帮助它成长，可以向下面的地址捐赠。每一份支持都值得感激，谢谢！
+层韵免费开源。如果它为你节省了时间，并且你希望帮助它成长，可以向下面的地址捐赠。每一份支持都值得感激，谢谢！
 
 | 支付方式 | 地址 |
 |---|---|
@@ -64,18 +64,18 @@ Strata 免费开源。如果它为你节省了时间，并且你希望帮助它�
 
 ## 致谢
 
-Strata 离不开 **设置 → 关于 Strata** 中列出的第三方项目与素材，主要包括：
+层韵离不开 **设置 → 关于 层韵** 中列出的第三方项目与素材，主要包括：
 
 - **界面与基础** — Jetpack Compose、AndroidX 与 Material 3；Kotlin、kotlinx.coroutines 与 kotlinx.serialization；MaterialKolor；Coil；Telephoto；Media3（ExoPlayer）。
 - **编辑器与 APK/DEX 工具** — sora-editor 与 language-textmate；Oniguruma；jadx；smali 与 baksmali；dex2jar；D8（R8 项目）及其内置的 ASM、Guava、fastutil、kotlinx-metadata；apksig；ARSCLib。
 - **归档、加密与文件格式** — Bouncy Castle；Apache Commons Compress 与 Commons Net；XZ for Java；zstd-jni；zip4j；UnRAR。
 - **网络** — sshj；smbj；smbj-rpc（dcerpc）；OkHttp 与 okhttp-digest；dnsjava；Apache FtpServer 与 MINA；Ktor。
-- **Android 集成与媒体** — libsu；Shizuku；Dhizuku API；Multiplatform Markdown Renderer；PDFium（pdfium-binaries 构建）；界面音效与插画（ElevenLabs）。
+- **Android 集成与媒体** — libsu；Shizuku；Dhizuku；Multiplatform Markdown Renderer；PDFium（pdfium-binaries 构建）；界面音效与插画（ElevenLabs）。
 
 各组件保留自己的许可证，完整清单与许可证见应用内说明。
 
-特别感谢 [MT Manager](https://mt2.cn/) 为 Strata 的许多高级工作流带来灵感，也感谢上游 [Strata](https://github.com/CluvexStudio/Strata) 项目及其贡献者。
+特别感谢 [MT Manager](https://mt2.cn/) 为层韵的许多高级工作流带来灵感，也感谢上游 [Strata](https://github.com/CluvexStudio/Strata) 项目及其贡献者。
 
 ## 许可证
 
-Strata 依据 [GNU AGPL v3.0 或更高版本](LICENSE) 授权。第三方组件保留各自的许可证；它们列在应用内的 **设置 → 关于 Strata** 中。
+层韵依据 [GNU AGPL v3.0 或更高版本](LICENSE) 授权。第三方组件保留各自的许可证；它们列在应用内的 **设置 → 关于 层韵** 中。

@@ -14,7 +14,7 @@ import kotlin.coroutines.resume
 
 object DhizukuBridge {
 
-    enum class Status { UNAVAILABLE, NEEDS_PERMISSION, READY }
+    enum class Status { UNAVAILABLE, NEEDS_PERMISSION, DENIED, READY }
 
     private val _state = MutableStateFlow(Status.UNAVAILABLE)
     val state: StateFlow<Status> = _state.asStateFlow()
@@ -39,6 +39,7 @@ object DhizukuBridge {
         _state.value = when {
             !initialized -> Status.UNAVAILABLE
             isPermissionGranted() -> Status.READY
+            _state.value == Status.DENIED -> Status.DENIED
             else -> Status.NEEDS_PERMISSION
         }
         if (_state.value != Status.READY) delegated = false
@@ -61,8 +62,18 @@ object DhizukuBridge {
                 if (cont.isActive) cont.resume(false)
             }
         }
-        refresh()
+        if (granted) {
+            refresh()
+        } else if (initialized) {
+            delegated = false
+            _state.value = Status.DENIED
+        }
         return granted
+    }
+
+    fun clearDenied() {
+        if (_state.value != Status.DENIED) return
+        _state.value = if (initialized) Status.NEEDS_PERMISSION else Status.UNAVAILABLE
     }
 
     fun ensurePackageDelegation(): Boolean {

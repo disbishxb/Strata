@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,9 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -134,19 +132,29 @@ private fun QueryForm(ui: SearchUiState, vm: SearchViewModel) {
                 textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
                 modifier = Modifier.fillMaxWidth(),
             )
-            val nameModes = listOf(NameMatchMode.CONTAINS, NameMatchMode.GLOB, NameMatchMode.REGEX)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                nameModes.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = ui.nameMode == mode,
-                        onClick = { vm.setNameMode(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index, nameModes.size),
-                    ) {
-                        Text(stringResource(modeLabel(mode)))
-                    }
-                }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = ui.nameMode == NameMatchMode.CONTAINS,
+                    onClick = { vm.setNameMode(NameMatchMode.CONTAINS) },
+                    label = { Text(stringResource(R.string.search_mode_contains)) },
+                )
+                OtherMatchRow(ui, vm)
+                Spacer(Modifier.weight(1f))
+                FilterChip(
+                    selected = ui.nameMode == NameMatchMode.GLOB,
+                    onClick = { vm.setNameMode(NameMatchMode.GLOB) },
+                    label = { Text(stringResource(R.string.search_mode_glob)) },
+                )
+                FilterChip(
+                    selected = ui.nameMode == NameMatchMode.REGEX,
+                    onClick = { vm.setNameMode(NameMatchMode.REGEX) },
+                    label = { Text(stringResource(R.string.search_mode_regex)) },
+                )
             }
-            OtherMatchRow(ui, vm)
             OutlinedTextField(
                 value = ui.content,
                 onValueChange = vm::setContent,
@@ -299,10 +307,3 @@ private val TypeFilter.label: Int
         TypeFilter.FILES -> R.string.search_type_files
         TypeFilter.DIRS -> R.string.search_type_dirs
     }
-private fun modeLabel(mode: NameMatchMode): Int = when (mode) {
-    NameMatchMode.CONTAINS -> R.string.search_mode_contains
-    NameMatchMode.GLOB -> R.string.search_mode_glob
-    NameMatchMode.REGEX -> R.string.search_mode_regex
-    NameMatchMode.EXACT -> R.string.search_mode_exact
-    NameMatchMode.PLAIN -> R.string.search_mode_plain
-}

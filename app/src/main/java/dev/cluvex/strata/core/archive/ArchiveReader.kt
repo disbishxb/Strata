@@ -83,7 +83,7 @@ class ArchiveTree(entries: List<ArchiveEntry>) {
 object ArchiveReader {
 
     private val zipSuffixes = listOf(".zip", ".jar", ".apk", ".apks", ".xapk", ".apkm", ".war", ".aar", ".mtz")
-    private val tarballSuffixes = listOf(".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst", ".tar.zstd", ".tar.lz4", ".tar")
+    private val tarballSuffixes = listOf(".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst", ".tar.zstd", ".tzst", ".tar.lz4", ".tlz4", ".tar")
     private val singleSuffixes = listOf(".gz", ".bz2", ".xz", ".zst", ".zstd", ".lz4")
 
     fun isZip(name: String) = zipSuffixes.any { name.lowercase().endsWith(it) }
@@ -203,7 +203,6 @@ class ChannelInputStream(private val channel: SeekableByteChannel) : InputStream
         if (remaining == 0) {
             if (len >= buffer.capacity()) {
                 buffer.clear()
-                buffer.limit(len)
                 val read = channel.read(buffer)
                 if (read <= 0) return -1
                 buffer.flip()

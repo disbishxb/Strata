@@ -125,6 +125,8 @@
     <string name="settings_summary_version">Версия %1$s</string>
 
     <string name="settings_summary_update">Проверить новую версию</string>
+    <string name="update_abi">ABI %1$s</string>
+    <string name="update_footer">Обновления берутся из GitHub Releases. Ярус загружает их только по вашему запросу.</string>
     <string name="update_current_version">Текущая версия %1$s (%2$d)</string>
     <string name="update_check">Проверить обновления</string>
     <string name="update_checking">Проверка обновлений…</string>
@@ -486,7 +488,8 @@
     <string name="settings_dhizuku_off">Выкл.</string>
     <string name="settings_dhizuku_install">Dhizuku не установлен</string>
     <string name="settings_dhizuku_allow">Требуется авторизация</string>
-    <string name="settings_dhizuku_on">Готово</string>
+    <string name="settings_dhizuku_denied">Доступ Dhizuku отклонён или недоступен на этом устройстве</string>
+    <string name="settings_dhizuku_on">Вкл.</string>
     <string name="settings_install_shizuku">Установка через Shizuku</string>
     <string name="settings_install_shizuku_needs">Сначала включите доступ Shizuku</string>
     <string name="settings_install_shizuku_pending">Пока не реализовано</string>
@@ -568,4 +571,9 @@
     <string name="settings_backup_time">Добавлять время к именам копий</string>
     <string name="settings_backup_time_summary">Вкл.: name.json.bak.20261205_120000. Выкл.: name.json.bak, и каждое сохранение заменяет старую копию.</string>
     <string name="settings_backup_footer">Копии лежат в той же папке как обычные файлы .bak. Нажмите на копию, чтобы восстановить её.</string>
+    <string name="update_prefs">Настройки обновлений</string>
+    <string name="update_auto_check_title">Проверять автоматически</string>
+    <string name="update_auto_check_summary">Проверять новую версию при открытии страницы</string>
+    <string name="update_auto_download_title">Скачивать автоматически</string>
+    <string name="update_auto_download_summary">Скачивать и открывать установщик при новой версии</string>
 </resources>

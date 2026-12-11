@@ -51,6 +51,7 @@ enum class ArchiveFormat(val label: String, val extension: String, val supportsP
     TAR_XZ("TAR.XZ", ".tar.xz", supportsPassword = false, supportsLevel = true),
     TAR_ZST("TAR.ZST", ".tar.zst", supportsPassword = false, supportsLevel = true),
     TAR_LZ4("TAR.LZ4", ".tar.lz4", supportsPassword = false, supportsLevel = false),
+    XZ("XZ", ".xz", supportsPassword = false, supportsLevel = true),
     GZIP("GZIP", ".gz", supportsPassword = false, supportsLevel = true),
     BZIP2("BZIP2", ".bz2", supportsPassword = false, supportsLevel = true),
     LZ4("LZ4", ".lz4", supportsPassword = false, supportsLevel = false),
@@ -58,7 +59,7 @@ enum class ArchiveFormat(val label: String, val extension: String, val supportsP
     ;
 
     val singleStream: Boolean
-        get() = this == GZIP || this == BZIP2 || this == LZ4 || this == ZSTD
+        get() = this == GZIP || this == BZIP2 || this == XZ || this == LZ4 || this == ZSTD
 
     val supportsSplit: Boolean
         get() = !singleStream
@@ -154,7 +155,7 @@ object ArchiveCreator {
                 ArchiveFormat.SEVEN_Z -> sevenZ(work, dest, options, from, to)
                 ArchiveFormat.TAR, ArchiveFormat.TAR_GZ, ArchiveFormat.TAR_BZ2,
                 ArchiveFormat.TAR_XZ, ArchiveFormat.TAR_ZST, ArchiveFormat.TAR_LZ4 -> tar(work, dest, options, from, to)
-                ArchiveFormat.GZIP, ArchiveFormat.BZIP2, ArchiveFormat.LZ4, ArchiveFormat.ZSTD -> singleStream(work, dest, options, from, to)
+                ArchiveFormat.GZIP, ArchiveFormat.BZIP2, ArchiveFormat.XZ, ArchiveFormat.LZ4, ArchiveFormat.ZSTD -> singleStream(work, dest, options, from, to)
             }
         } catch (e: Throwable) {
             runCatching { FsUtil.deleteRecursively(dest, to) }
@@ -310,6 +311,7 @@ object ArchiveCreator {
             when (o.format) {
                 ArchiveFormat.GZIP -> GzipCompressorOutputStream(raw, GzipParameters().apply { compressionLevel = deflateLevel(o.level) })
                 ArchiveFormat.BZIP2 -> BZip2CompressorOutputStream(raw, bzip2BlockSize(o.level))
+                ArchiveFormat.XZ -> XZOutputStream(raw, lzma2Options(o.level))
                 ArchiveFormat.LZ4 -> FramedLZ4CompressorOutputStream(raw)
                 ArchiveFormat.ZSTD -> ZstdCompressorOutputStream.builder().setOutputStream(raw).setLevel(zstdLevel(o.level)).get()
                 else -> raw

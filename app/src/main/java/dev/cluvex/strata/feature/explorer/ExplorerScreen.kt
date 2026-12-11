@@ -235,7 +235,7 @@ fun ExplorerScreen(
         scope.launch(Dispatchers.IO) {
             try {
                 val file = File(item.path)
-                val baseName = file.name.substringBeforeLast('.')
+                val baseName = ArchiveVolumes.baseName(file.name) ?: file.name.substringBeforeLast('.')
                 val parent = file.parentFile
                 if (parent != null) {
                     val extCache = context.externalCacheDir ?: context.cacheDir
@@ -270,7 +270,7 @@ fun ExplorerScreen(
     }
 
     fun isSplitStart(item: FileItem): Boolean =
-        ArchiveVolumes.isAnyVolume(item.name) && ArchiveVolumes.hasNextPart(File(item.path))
+        !item.isDirectory && ArchiveVolumes.isSplitMember(File(item.path))
 
     fun handleOpen(pane: Pane, item: FileItem) {
         if (!item.isDirectory && FileBackup.isBackup(item.name)) {

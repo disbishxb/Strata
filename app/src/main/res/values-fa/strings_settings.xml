@@ -125,6 +125,8 @@
     <string name="settings_summary_version">نسخه \u2068%1$s\u2069</string>
 
     <string name="settings_summary_update">بررسی نسخه جدید</string>
+    <string name="update_abi">ABI %1$s</string>
+    <string name="update_footer">به‌روزرسانی‌ها از GitHub Releases می‌آیند؛ استراتا فقط با درخواست شما دانلود می‌کند.</string>
     <string name="update_current_version">نسخه فعلی %1$s (%2$d)</string>
     <string name="update_check">بررسی به‌روزرسانی‌ها</string>
     <string name="update_checking">در حال بررسی به‌روزرسانی‌ها…</string>
@@ -468,7 +470,8 @@
     <string name="settings_dhizuku_off">خاموش</string>
     <string name="settings_dhizuku_install">Dhizuku نصب نیست</string>
     <string name="settings_dhizuku_allow">مجوز لازم است</string>
-    <string name="settings_dhizuku_on">آماده</string>
+    <string name="settings_dhizuku_denied">دسترسی Dhizuku رد شد یا در این دستگاه در دسترس نیست</string>
+    <string name="settings_dhizuku_on">روشن</string>
     <string name="settings_install_shizuku">نصب با Shizuku</string>
     <string name="settings_install_shizuku_needs">ابتدا دسترسی Shizuku را روشن کنید</string>
     <string name="settings_install_shizuku_pending">هنوز پیادهسازی نشده</string>
@@ -550,4 +553,9 @@
     <string name="settings_backup_time">افزودن زمان به نام نسخه پشتیبان</string>
     <string name="settings_backup_time_summary">روشن: name.json.bak.20261205_120000؛ خاموش: name.json.bak و هر ذخیره جای نسخه قبلی را می‌گیرد.</string>
     <string name="settings_backup_footer">نسخه‌های پشتیبان به‌صورت فایل‌های .bak در همان پوشه می‌مانند. برای بازیابی روی یکی بزنید.</string>
+    <string name="update_prefs">تنظیمات به‌روزرسانی</string>
+    <string name="update_auto_check_title">بررسی خودکار</string>
+    <string name="update_auto_check_summary">هنگام باز کردن این صفحه نسخه جدید را بررسی کن</string>
+    <string name="update_auto_download_title">دانلود خودکار</string>
+    <string name="update_auto_download_summary">پس از یافتن نسخه جدید دانلود و نصب‌کننده را باز کن</string>
 </resources>

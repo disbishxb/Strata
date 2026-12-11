@@ -126,6 +126,8 @@
     <string name="settings_summary_version">Version %1$s</string>
 
     <string name="settings_summary_update">Check for a new version</string>
+    <string name="update_abi">ABI %1$s</string>
+    <string name="update_footer">Updates come from GitHub Releases. Strata only downloads when you ask.</string>
     <string name="update_current_version">Current version %1$s (%2$d)</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking for updates…</string>
@@ -472,7 +474,8 @@
     <string name="settings_dhizuku_off">Off</string>
     <string name="settings_dhizuku_install">Dhizuku not installed</string>
     <string name="settings_dhizuku_allow">Authorization required</string>
-    <string name="settings_dhizuku_on">Ready</string>
+    <string name="settings_dhizuku_denied">Dhizuku was denied or is not available on this device</string>
+    <string name="settings_dhizuku_on">On</string>
     <string name="settings_install_shizuku">Install with Shizuku</string>
     <string name="settings_install_shizuku_needs">Turn on Shizuku access first</string>
     <string name="settings_install_shizuku_pending">Not implemented yet</string>
@@ -552,4 +555,9 @@
     <string name="settings_backup_time">Add the time to backup names</string>
     <string name="settings_backup_time_summary">On: name.json.bak.20261205_120000. Off: name.json.bak, and each save replaces the older backup.</string>
     <string name="settings_backup_footer">Backups stay in the same folder as ordinary .bak files. Tap one to restore it.</string>
+    <string name="update_prefs">Update settings</string>
+    <string name="update_auto_check_title">Check automatically</string>
+    <string name="update_auto_check_summary">Check for a new version when this page opens</string>
+    <string name="update_auto_download_title">Download automatically</string>
+    <string name="update_auto_download_summary">Download and open the installer when a new version is found</string>
 </resources>

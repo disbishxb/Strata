@@ -640,6 +640,7 @@ fun AccessPage(
 ) {
     val scope = rememberCoroutineScope()
     val shizuku by ShizukuManager.state.collectAsState()
+    val dhizuku by DhizukuBridge.state.collectAsState()
 
     val liveRootState by RootManager.state.collectAsState()
 
@@ -750,14 +751,16 @@ fun AccessPage(
                         requestingDhizuku = true
                     } else if (!enabled) {
                         requestingDhizuku = false
+                        DhizukuBridge.clearDenied()
                         act.run { setDhizukuAccess(false) }
                     }
                 },
                 summary = when {
                     requestingDhizuku -> tr(R.string.common_loading)
+                    dhizuku == DhizukuBridge.Status.DENIED -> tr(R.string.settings_dhizuku_denied)
                     !settings.dhizukuAccess -> tr(R.string.settings_dhizuku_off)
-                    DhizukuBridge.state.value == DhizukuBridge.Status.UNAVAILABLE -> tr(R.string.settings_dhizuku_install)
-                    DhizukuBridge.state.value == DhizukuBridge.Status.NEEDS_PERMISSION -> tr(R.string.settings_dhizuku_allow)
+                    dhizuku == DhizukuBridge.Status.UNAVAILABLE -> tr(R.string.settings_dhizuku_install)
+                    dhizuku == DhizukuBridge.Status.NEEDS_PERMISSION -> tr(R.string.settings_dhizuku_allow)
                     else -> tr(R.string.settings_dhizuku_on)
                 },
                 icon = Icons.Rounded.AdminPanelSettings,
@@ -945,7 +948,7 @@ private fun components(): List<Pair<String, String>> = listOf(
     "Ktor" to "Apache-2.0",
     "libsu" to "Apache-2.0",
     "Shizuku API" to "MIT",
-    "Dhizuku API" to "MIT",
+    "Dhizuku" to "MIT",
     "Multiplatform Markdown Renderer" to "Apache-2.0",
     tr(R.string.settings_credit_pdfium) to tr(R.string.settings_license_pdfium),
     tr(R.string.settings_credit_sounds) to tr(R.string.settings_credit_sounds_license),

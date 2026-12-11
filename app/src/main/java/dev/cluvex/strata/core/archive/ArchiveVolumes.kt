@@ -36,4 +36,18 @@ object ArchiveVolumes {
         val base = anyBaseName(file.name) ?: return false
         return File(file.parentFile, partName(base, part + 1)).exists()
     }
+
+    /**
+     * True for any part of a complete split set, including the last one. A
+     * trailing part has no following file, so it is recognised by its first
+     * sibling instead.
+     */
+    fun isSplitMember(file: File): Boolean {
+        if (!isVolume(file.name)) return false
+        val part = partNumber(file.name) ?: return false
+        val base = anyBaseName(file.name) ?: return false
+        val parent = file.parentFile ?: return false
+        if (part == 1) return hasNextPart(file)
+        return File(parent, partName(base, 1)).exists()
+    }
 }

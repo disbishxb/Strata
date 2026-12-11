@@ -87,7 +87,8 @@ object InstallAccess {
                     when (DhizukuBridge.state.value) {
                         DhizukuBridge.Status.READY -> null
                         DhizukuBridge.Status.UNAVAILABLE -> tr(R.string.install_reason_dhizuku_unavailable)
-                        DhizukuBridge.Status.NEEDS_PERMISSION -> tr(R.string.install_reason_dhizuku_denied)
+                        DhizukuBridge.Status.NEEDS_PERMISSION, DhizukuBridge.Status.DENIED ->
+                            tr(R.string.install_reason_dhizuku_denied)
                     }
                 },
             ),

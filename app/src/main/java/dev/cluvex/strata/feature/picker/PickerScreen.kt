@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.webkit.MimeTypeMap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.data.sortFor
@@ -85,6 +86,7 @@ fun PickerScreen(
     mode: PickerMode,
     initialPath: String,
     suggestedName: String,
+    mimeFilter: String? = null,
     onCancel: () -> Unit,
     onPicked: (List<String>) -> Unit,
 ) {
@@ -93,8 +95,8 @@ fun PickerScreen(
     val context = LocalContext.current
     val active = ui.active
     val pane = ui.activePane
-    val visible = remember(pane.path, pane.items, ui.settings) {
-        visibleItems(pane, ui.settings, "")
+    val visible = remember(pane.path, pane.items, ui.settings, mimeFilter) {
+        visibleItems(pane, ui.settings, "").filter { it.isDirectory || matchesMime(it, mimeFilter) }
     }
     val selectedFiles = remember(pane.items, pane.selected) {
         pane.items.filter { !it.isDirectory && it.path in pane.selected }
@@ -527,4 +529,12 @@ private fun SaveFileDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
+}
+
+private fun matchesMime(item: FileItem, filter: String?): Boolean {
+    val wanted = filter?.substringBefore(';')?.trim().orEmpty()
+    if (wanted.isBlank() || wanted == "*/*") return true
+    val extension = item.name.substringAfterLast('.', "").lowercase()
+    val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: return false
+    return if (wanted.endsWith("/*")) mime.startsWith(wanted.removeSuffix("*")) else mime == wanted
 }

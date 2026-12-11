@@ -85,7 +85,6 @@ import dev.cluvex.strata.core.util.Formatters
 import dev.cluvex.strata.feature.termux.TerminalGate
 import dev.cluvex.strata.feature.termux.TermuxViewModel
 import android.content.Intent
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -118,13 +117,12 @@ fun RemoteScreen(
     val context = LocalContext.current
     val addLocal = rememberStrataPicker { result ->
         val path = result.paths.firstOrNull { it.isNotBlank() } ?: return@rememberStrataPicker
-        val tree = DocumentsContract.buildTreeDocumentUri("${context.packageName}.documents", path)
         vm.saveConnection(
             RemoteConnection(
                 id = UUID.randomUUID().toString(),
                 name = File(path).name.ifBlank { File(path).absolutePath },
                 protocol = RemoteProtocol.SAF,
-                host = tree.toString(),
+                host = path,
                 port = 0,
                 anonymous = true,
                 savePassword = false,
@@ -238,7 +236,9 @@ fun RemoteScreen(
                     onSsh = { openSsh(it, null) },
                     onEdit = { if (it.protocol == RemoteProtocol.SAF) renameLocal = it else { editor = it; showEditor = true } },
                     onDelete = {
-                        if (it.protocol == RemoteProtocol.SAF) SafFileSystem.release(context, it.host)
+                        if (it.protocol == RemoteProtocol.SAF && it.host.startsWith("content://")) {
+                            SafFileSystem.release(context, it.host)
+                        }
                         vm.deleteConnection(it.id)
                     },
                 )

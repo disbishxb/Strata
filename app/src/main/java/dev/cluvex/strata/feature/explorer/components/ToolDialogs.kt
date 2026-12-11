@@ -209,7 +209,7 @@ fun CreateArchiveDialog(
                     androidx.compose.material3.DropdownMenu(
                         expanded = formatExpanded,
                         onDismissRequest = { formatExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
+                        modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 360.dp)
                     ) {
                         ArchiveFormat.entries.forEach { f ->
                             DropdownMenuItem(
@@ -248,7 +248,7 @@ fun CreateArchiveDialog(
                     androidx.compose.material3.DropdownMenu(
                         expanded = levelExpanded,
                         onDismissRequest = { levelExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
+                        modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 360.dp)
                     ) {
                         CompressionLevel.entries.forEach { l ->
                             DropdownMenuItem(
