@@ -24,6 +24,9 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      - name: Drop Termux-only Gradle overrides
+        run: sed -i '/^android\.aapt2FromMavenOverride=/d; /^android\.enableResourceOptimizations=/d; /^org\.gradle\.java\.installations\.paths=/d' gradle.properties
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
