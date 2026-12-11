@@ -126,8 +126,6 @@ jobs:
           version=$(grep '^strata.versionName=' gradle.properties | cut -d= -f2)
           sed -e "s/{{VERSION}}/${version}/g" -e "s/{{TAG}}/${GITHUB_REF_NAME}/g" \
             "docs/release-notes/${version}/RELEASE_NOTES.md" > release-body.md
-          printf '\n' >> release-body.md
-          cat dist/SHA256SUMS.md >> release-body.md
           title="Strata ${GITHUB_REF_NAME}"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
