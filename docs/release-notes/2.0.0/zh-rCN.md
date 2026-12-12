@@ -32,3 +32,7 @@ Strata 2.0.0 把插件变成一等功能，并改进了局域网共享。
 | `universal` | 所有 ABI 通用，文件更大 | [下载](https://github.com/disbishxb/Strata/releases/download/{{TAG}}/Strata-v{{VERSION}}-universal.apk) |
 
 所有安装包使用同一签名密钥。可用 `SHA256SUMS.md` 校验下载。
+
+## legacy29 版本
+
+个别 Android 10 设备使用常规 release 版时无法读取公共目录，因此额外提供了 `legacy29`（targetSdk 29）构建。请先安装常规 release 版；只有在常规版无法读取公共目录时，再尝试 `legacy29`。文件名以 `-legacy29.apk` 结尾的是备用构建。

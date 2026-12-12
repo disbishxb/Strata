@@ -91,10 +91,11 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match strata.versionName=${version} in gradle.properties."
             exit 1
           fi
-          ./gradlew --stacktrace :app:assembleRelease -Pstrata.splitApks=true
+          ./gradlew --stacktrace :app:assembleRelease :app:assembleLegacy29 -Pstrata.splitApks=true
           mkdir -p dist
           for abi in arm64-v8a armeabi-v7a x86_64 universal; do
             cp "app/build/outputs/apk/release/app-${abi}-release.apk" "dist/Strata-v${version}-${abi}.apk"
+            cp "app/build/outputs/apk/legacy29/app-${abi}-legacy29.apk" "dist/Strata-v${version}-${abi}-legacy29.apk"
           done
           (cd dist && {
             echo '# Check SHA256'

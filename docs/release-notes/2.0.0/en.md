@@ -32,3 +32,7 @@ Pick the build that matches your device. If unsure, use `arm64-v8a` (most phones
 | `universal` | Works on every ABI, larger file | [Download](https://github.com/disbishxb/Strata/releases/download/{{TAG}}/Strata-v{{VERSION}}-universal.apk) |
 
 All builds use the same signing key. Verify downloads with `SHA256SUMS.md`.
+
+## legacy29 build
+
+Some Android 10 devices cannot read public directories with the regular release build, so a separate `legacy29` build (targetSdk 29) is provided. Install the regular release first; only try `legacy29` if the regular build cannot read public directories. Files ending in `-legacy29.apk` are the fallback builds.

@@ -32,3 +32,7 @@ Strata 2.0.0 はプラグインを主要機能にし、LAN 共有を改善しま
 | `universal` | すべての ABI で動作、ファイルは大きめ | [ダウンロード](https://github.com/disbishxb/Strata/releases/download/{{TAG}}/Strata-v{{VERSION}}-universal.apk) |
 
 すべて同じ署名鍵です。`SHA256SUMS.md` でダウンロードを検証できます。
+
+## legacy29 ビルド
+
+一部の Android 10 端末では、通常の release ビルドでパブリックディレクトリを読み取れないため、別途 `legacy29`（targetSdk 29）ビルドを用意しています。まず通常の release 版をインストールし、パブリックディレクトリを読み取れない場合にのみ `legacy29` を試してください。ファイル名が `-legacy29.apk` で終わるものが予備ビルドです。
