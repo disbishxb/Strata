@@ -283,7 +283,7 @@ fun BehaviorPage(settings: StrataSettings, act: SettingsActions, activeFolder: S
                 icon = Icons.Rounded.ViewColumn,
             )
         }
-        SettingsGroup(stringResource(R.string.settings_group_gestures)) {
+        SettingsGroup(stringResource(R.string.settings_group_gestures), footer = stringResource(R.string.settings_drag_drop_footer)) {
             switch(tr(R.string.settings_double_back), b.doubleBackToExit, { v -> act.behavior { it.copy(doubleBackToExit = v) } }, summary = tr(R.string.settings_double_back_summary), icon = Icons.AutoMirrored.Rounded.ExitToApp)
             switch(tr(R.string.settings_icon_tap), b.iconTapSelects, { v -> act.behavior { it.copy(iconTapSelects = v) } }, summary = tr(R.string.settings_icon_tap_summary), icon = Icons.Rounded.SelectAll)
             switch(

@@ -236,6 +236,7 @@
     <string name="settings_drag_drop_summary">Long-press a file or folder, then drag it onto a folder or another pane</string>
     <string name="settings_drag_selected_only">Drag selected items only</string>
     <string name="settings_drag_selected_only_summary">Unselected items cannot be dragged so a long press never moves anything by mistake</string>
+    <string name="settings_drag_drop_footer">Applies to every drop, within the same pane or between panes.</string>
     <string name="settings_group_working">While working</string>
     <string name="settings_screen_on_tasks">Keep the screen on during tasks</string>
     <string name="settings_screen_on_tasks_summary">The screen stays awake while files are copied, moved or packed</string>

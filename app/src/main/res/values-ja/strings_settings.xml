@@ -236,6 +236,7 @@
     <string name="settings_drag_drop_summary">ファイルやフォルダーを長押しし、フォルダーや別のペインにドラッグします</string>
     <string name="settings_drag_selected_only">選択した項目のみドラッグ</string>
     <string name="settings_drag_selected_only_summary">選択していない項目はドラッグできないため、長押しで誤って移動することがありません</string>
+    <string name="settings_drag_drop_footer">同じペイン内でもペイン間でも、すべてのドロップに適用されます。</string>
     <string name="settings_group_working">処理中</string>
     <string name="settings_screen_on_tasks">処理中は画面をオンのままにする</string>
     <string name="settings_screen_on_tasks_summary">ファイルのコピー、移動、圧縮中は画面がスリープしません</string>

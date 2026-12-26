@@ -235,6 +235,7 @@
     <string name="settings_drag_drop_summary">فایل یا پوشه را نگه دارید، سپس آن را روی یک پوشه یا قاب دیگر بکشید</string>
     <string name="settings_drag_selected_only">فقط موارد انتخاب‌شده کشیده شوند</string>
     <string name="settings_drag_selected_only_summary">موارد انتخاب‌نشده کشیده نمی‌شوند تا هیچ لمس طولانی‌ای چیزی را اشتباه جابه‌جایی نکند</string>
+    <string name="settings_drag_drop_footer">برای همهٔ رها کردن‌ها اعمال می‌شود، در همان قاب یا بین قاب‌ها.</string>
     <string name="settings_group_working">هنگام کار</string>
     <string name="settings_screen_on_tasks">روشن ماندن صفحه هنگام انجام کارها</string>
     <string name="settings_screen_on_tasks_summary">تا وقتی فایلها کپی، منتقل یا فشرده میشوند، صفحه خاموش نمیشود</string>

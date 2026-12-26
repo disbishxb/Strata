@@ -235,6 +235,7 @@
     <string name="settings_drag_drop_summary">长按文件或文件夹，然后将其拖到文件夹或其他窗格上</string>
     <string name="settings_drag_selected_only">仅拖动已选项目</string>
     <string name="settings_drag_selected_only_summary">未选中的项目无法拖动，长按不会误移动任何内容</string>
+    <string name="settings_drag_drop_footer">适用于所有放下操作，无论是在同一窗格内还是窗格之间。</string>
     <string name="settings_group_working">工作时</string>
     <string name="settings_screen_on_tasks">任务进行时保持屏幕常亮</string>
     <string name="settings_screen_on_tasks_summary">复制、移动或打包文件时屏幕保持唤醒</string>

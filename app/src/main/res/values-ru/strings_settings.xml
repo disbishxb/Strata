@@ -235,6 +235,7 @@
     <string name="settings_drag_drop_summary">Удерживайте файл или папку, затем перетащите на папку или другую панель</string>
     <string name="settings_drag_selected_only">Перетаскивать только выделенное</string>
     <string name="settings_drag_selected_only_summary">Невыделенные элементы нельзя перетащить, поэтому долгое нажатие ничего не переместит случайно</string>
+    <string name="settings_drag_drop_footer">Действует для любого перетаскивания — внутри панели или между панелями.</string>
     <string name="settings_group_working">Во время работы</string>
     <string name="settings_screen_on_tasks">Не выключать экран во время задач</string>
     <string name="settings_screen_on_tasks_summary">Экран не гаснет, пока файлы копируются, перемещаются или упаковываются</string>
