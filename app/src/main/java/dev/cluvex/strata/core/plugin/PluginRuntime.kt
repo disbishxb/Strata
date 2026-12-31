@@ -1,17 +1,28 @@
 package dev.cluvex.strata.core.plugin
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Resources
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.View
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.core.content.ContextCompat
 import dev.cluvex.strata.core.model.AppearancePrefs
+import dev.cluvex.strata.core.fs.OpProgress
+import dev.cluvex.strata.core.task.TaskBoard
 import dev.cluvex.strata.plugin.api.PluginFile
 import dev.cluvex.strata.plugin.api.PluginFileOpener
 import dev.cluvex.strata.plugin.api.PluginHost
 import dev.cluvex.strata.plugin.api.PluginMenuEntry
+import dev.cluvex.strata.plugin.api.PluginPickMode
+import dev.cluvex.strata.plugin.api.PluginPickResult
 import dev.cluvex.strata.plugin.api.PluginScreen
+import dev.cluvex.strata.plugin.api.PluginTask
 import dev.cluvex.strata.plugin.api.StrataPlugin
 import dalvik.system.DexClassLoader
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,6 +30,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 data class PluginSplashSpec(
     val pluginId: String,
@@ -79,7 +92,19 @@ sealed interface PluginEvent {
     data class OpenScreen(val pluginId: String, val screenId: String, val args: Bundle?) : PluginEvent
 
     data class Message(val text: String) : PluginEvent
+
+    data class Pick(val request: PluginPickRequest) : PluginEvent
+
+    data class RequestNotificationPermission(val id: Long) : PluginEvent
 }
+
+data class PluginPickRequest(
+    val id: Long,
+    val mode: PluginPickMode,
+    val mime: String,
+    val initialPath: String?,
+    val suggestedName: String?,
+)
 
 private class Contributions(val pluginId: String) {
     lateinit var host: HostImpl
@@ -90,6 +115,11 @@ private class Contributions(val pluginId: String) {
     val menuEntries = ArrayList<PluginMenuEntry>()
     val openers = ArrayList<RegisteredFileOpener>()
 }
+
+private fun notificationsGranted(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
 
 private class LoadedCode(
     val pluginId: String,
@@ -162,12 +192,92 @@ private class HostImpl(
     override fun dataDir(): File = PluginStore.dataDir(appContext, pluginId).apply { mkdirs() }
 
     override fun pluginDir(): File = pluginDir
+
+    override fun pick(
+        mode: PluginPickMode,
+        mime: String,
+        initialPath: String?,
+        suggestedName: String?,
+        onResult: (PluginPickResult?) -> Unit,
+    ): Boolean = PluginRuntime.requestPick(mode, mime, initialPath, suggestedName, onResult)
+
+    override fun startTask(title: String, cancellable: Boolean, onCancel: () -> Unit): PluginTask {
+        val id = TaskBoard.register(
+            appContext,
+            title.trim().take(120).ifEmpty { pluginId },
+            cancellable,
+        ) {
+            runCatching { onCancel() }.onFailure { Log.w("PluginRuntime", "task cancel failed: $pluginId", it) }
+        }
+        return PluginTaskHandle(appContext, id)
+    }
+
+    override fun hasNotificationPermission(): Boolean = notificationsGranted(appContext)
+
+    override fun requestNotificationPermission(onResult: (Boolean) -> Unit): Boolean =
+        PluginRuntime.requestNotificationPermission(appContext, onResult)
+}
+
+private class PluginTaskHandle(
+    private val context: Context,
+    override val id: Long,
+) : PluginTask {
+    @Volatile private var finished = false
+
+    override fun update(title: String?, detail: String?, fraction: Float?, indeterminate: Boolean?) {
+        if (finished) return
+        TaskBoard.update(id) { task ->
+            task.copy(
+                title = title?.trim()?.take(120)?.takeIf { it.isNotEmpty() } ?: task.title,
+                detail = detail?.take(200) ?: task.detail,
+                fraction = fraction?.coerceIn(0f, 1f) ?: task.fraction,
+                indeterminate = indeterminate ?: task.indeterminate,
+            )
+        }
+        TaskBoard.refreshNotifications()
+    }
+
+    override fun setProgress(done: Long, total: Long, detail: String) {
+        if (finished) return
+        TaskBoard.progress(
+            id,
+            OpProgress.Running(
+                currentName = detail.take(200),
+                doneBytes = done.coerceAtLeast(0),
+                totalBytes = total.coerceAtLeast(0),
+                doneFiles = 0,
+                totalFiles = 0,
+            ),
+        )
+    }
+
+    override fun hide(notify: Boolean) {
+        if (!finished) TaskBoard.hide(id, notify)
+    }
+
+    override fun show() {
+        if (!finished) TaskBoard.show(id)
+    }
+
+    override fun finish() {
+        if (finished) return
+        finished = true
+        TaskBoard.finish(id, context)
+    }
 }
 
 object PluginRuntime {
     private val lock = Any()
 
     private val revisionState = mutableIntStateOf(0)
+
+    private val nextRequestId = AtomicLong(1)
+
+    private val pendingPicks = ConcurrentHashMap<Long, (PluginPickResult?) -> Unit>()
+
+    private val pendingPermissions = ConcurrentHashMap<Long, (Boolean) -> Unit>()
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     /**
      * Bumped after every plugin reload. Composables that read plugin overrides
@@ -198,6 +308,57 @@ object PluginRuntime {
 
     internal fun emit(event: PluginEvent) {
         _events.tryEmit(event)
+    }
+
+    internal fun requestPick(
+        mode: PluginPickMode,
+        mime: String,
+        initialPath: String?,
+        suggestedName: String?,
+        onResult: (PluginPickResult?) -> Unit,
+    ): Boolean {
+        val id = nextRequestId.getAndIncrement()
+        pendingPicks[id] = onResult
+        val request = PluginPickRequest(
+            id = id,
+            mode = mode,
+            mime = mime.take(200).ifBlank { "*/*" },
+            initialPath = initialPath?.take(4096),
+            suggestedName = suggestedName?.take(255),
+        )
+        if (!_events.tryEmit(PluginEvent.Pick(request))) {
+            pendingPicks.remove(id)
+            return false
+        }
+        return true
+    }
+
+    fun resolvePick(id: Long, result: PluginPickResult?) {
+        val callback = pendingPicks.remove(id) ?: return
+        runOnMain { runCatching { callback(result) }.onFailure { Log.w("PluginRuntime", "pick callback failed", it) } }
+    }
+
+    internal fun requestNotificationPermission(context: Context, onResult: (Boolean) -> Unit): Boolean {
+        if (notificationsGranted(context)) {
+            runOnMain { runCatching { onResult(true) } }
+            return true
+        }
+        val id = nextRequestId.getAndIncrement()
+        pendingPermissions[id] = onResult
+        if (!_events.tryEmit(PluginEvent.RequestNotificationPermission(id))) {
+            pendingPermissions.remove(id)
+            return false
+        }
+        return true
+    }
+
+    fun resolveNotificationPermission(id: Long, granted: Boolean) {
+        val callback = pendingPermissions.remove(id) ?: return
+        runOnMain { runCatching { callback(granted) } }
+    }
+
+    private fun runOnMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
     }
 
     fun reload(context: Context) {

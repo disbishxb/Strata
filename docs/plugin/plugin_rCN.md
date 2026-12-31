@@ -32,8 +32,8 @@ Strata 有两种插件机制：
   "version": "1.0",
   "author": "Example",
   "description": "Adds ZPAQ support.",
-  "api": 3,
-  "minApp": 20000,
+  "api": 4,
+  "minApp": 20201,
   "entry": "com.example.zpaq.ZpaqPlugin",
   "preUninstall": [
     { "type": "delete", "path": "cache/zpaq/index" },
@@ -42,7 +42,7 @@ Strata 有两种插件机制：
 }
 ```
 
-`id` 必须匹配 `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`。`name` 最长 80 个字符，`version` 最长 32 个字符。`api` 目前支持 `1` 到 `3`。`minApp` 为必填的最低 Strata 版本号（versionCode），且不得低于 `20000`（v2.0.0）；未声明、声明低于 v2.0.0 或需要更新版本的插件包都会被拒绝。`entry` 是可选的完整类名，对应实现 `dev.cluvex.strata.plugin.api.StrataPlugin` 的类。未知字段会被忽略，以便格式继续演进。
+`id` 必须匹配 `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`。`name` 最长 80 个字符，`version` 最长 32 个字符。`api` 目前支持 `1` 到 `4`（`api 4` 需要 v2.2.1，即 versionCode 20201）。`minApp` 为必填的最低 Strata 版本号（versionCode），且不得低于 `20000`（v2.0.0）；未声明、声明低于 v2.0.0 或需要更新版本的插件包都会被拒绝。`entry` 是可选的完整类名，对应实现 `dev.cluvex.strata.plugin.api.StrataPlugin` 的类。未知字段会被忽略，以便格式继续演进。
 
 ### 签名
 
@@ -206,8 +206,24 @@ class ZpaqPlugin : StrataPlugin {
 - `registerMenuEntry(entry)` 添加打开已注册界面的抽屉菜单项。
 - `overrideText(name, value)`、`setAccent(color)`、`setWallpaperColors(enabled)` 用于运行时界面覆写。
 - `showMessage(text)`、`dataDir()`、`pluginDir()` 与 `context`；插件数据存放在 `files/plugin-data/<id>/`，`pluginDir()` 可访问插件包内附带的文件。
+- `pick(mode, mime, initialPath, suggestedName, onResult)` 打开 Strata 的内置文件选取器，`PluginPickMode` 支持 `FILE`、`FILES`、`DIRECTORY` 与 `SAVE`；结果以 `PluginPickResult(mode, paths, uris)` 回到 `onResult`，取消时回 `null`。`pickFile`、`pickFiles`、`pickDirectory`、`saveFile` 是常用模式的快捷方法；返回 `false` 表示当前宿主无法发起请求。
+- `startTask(title, cancellable, onCancel)` 在 Strata 的任务板注册后台任务并返回 `PluginTask`：`update` 修改标题、详情、进度与不确定态，`setProgress(done, total, detail)` 更新字节进度，`hide(notify)` 把任务隐藏到任务栏并发送通知，`show` 与 `finish` 恢复显示或结束任务。任务会出现在浏览器的任务面板，隐藏后由 Strata 的前台服务发送通知。
+- `hasNotificationPermission()` 与 `requestNotificationPermission(onResult)` 查询并请求 Android 13+ 的通知权限；授权后任务通知才会显示，回调回传是否授权。
 
-代码插件在 Strata 进程内以应用权限运行，请只安装可信来源的插件。代码入口加载失败会记录日志，声明式覆写仍然生效。
+内置文件选取器与任务示例：
+
+```kotlin
+host.pickFile(mime = "application/zip") { picked ->
+    val path = picked?.paths?.firstOrNull() ?: return@pickFile
+    host.requestNotificationPermission { granted ->
+        val task = host.startTask("ZPAQ")
+        task.setProgress(0, 1, path)
+        task.finish()
+    }
+}
+```
+
+代码插件在 Strata 进程内以应用权限运行，可以使用宿主提供的文件选取器、任务与通知能力，请只安装可信来源的插件。代码入口加载失败会记录日志，声明式覆写仍然生效。
 
 ## 限制
 

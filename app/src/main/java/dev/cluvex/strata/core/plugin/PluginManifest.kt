@@ -20,7 +20,7 @@ data class PluginManifest(
     val previewVideos: List<String> = emptyList(),
 ) {
     companion object {
-        const val API = 3
+        const val API = 4
         const val MIN_APP_FLOOR = 20_000
 
         private val ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")

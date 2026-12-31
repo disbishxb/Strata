@@ -9,11 +9,14 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.HorizontalDivider
 
+import android.Manifest
+import android.app.Activity
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import androidx.core.content.ContextCompat
 import dev.cluvex.strata.feature.grammar.GrammarPage
 import android.net.Uri
@@ -67,6 +70,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -165,10 +169,16 @@ import dev.cluvex.strata.core.plugin.PluginEvent
 import dev.cluvex.strata.core.plugin.PluginActionExecutor
 import dev.cluvex.strata.core.plugin.PluginMenu
 import dev.cluvex.strata.core.plugin.PluginMenuTarget
+import dev.cluvex.strata.core.plugin.PluginPickRequest
 import dev.cluvex.strata.core.plugin.PluginPreview
 import dev.cluvex.strata.core.plugin.PluginRuntime
 import dev.cluvex.strata.core.plugin.PluginStore
+import dev.cluvex.strata.core.task.TaskBoard
 import dev.cluvex.strata.plugin.api.PluginFile
+import dev.cluvex.strata.plugin.api.PluginPickMode
+import dev.cluvex.strata.plugin.api.PluginPickResult
+import dev.cluvex.strata.feature.picker.PickerActivity
+import dev.cluvex.strata.feature.picker.PickerResult
 import androidx.core.content.FileProvider
 import android.os.Bundle
 import dev.cluvex.strata.feature.termux.LanguagesScreen
@@ -493,6 +503,7 @@ fun AppShell(
     }
 
     fun openPluginMenu(menu: PluginMenu) {
+        scope.launch { drawerState.close() }
         when (val target = menu.target) {
             is PluginMenuTarget.Url -> {
                 runCatching {
@@ -594,6 +605,60 @@ fun AppShell(
         vm.showInFolder(vm.state.value.active, folder, reveal)
     }
 
+    val pluginPickQueue = remember { mutableStateListOf<PluginPickRequest>() }
+    var activePluginPick by remember { mutableStateOf<PluginPickRequest?>(null) }
+    val pluginPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val request = activePluginPick
+        activePluginPick = null
+        if (request != null) {
+            val picked = if (result.resultCode == Activity.RESULT_OK) PickerResult.from(result.data) else null
+            PluginRuntime.resolvePick(
+                request.id,
+                picked?.let {
+                    PluginPickResult(
+                        mode = PluginPickMode.valueOf(it.mode.name),
+                        paths = it.paths,
+                        uris = it.uris,
+                    )
+                },
+            )
+        }
+    }
+    LaunchedEffect(activePluginPick, pluginPickQueue.size) {
+        if (activePluginPick == null && pluginPickQueue.isNotEmpty()) {
+            val request = pluginPickQueue.removeAt(0)
+            activePluginPick = request
+            pluginPickerLauncher.launch(
+                Intent(context, PickerActivity::class.java).apply {
+                    putExtra(PickerActivity.EXTRA_MODE, request.mode.name)
+                    putExtra(PickerActivity.EXTRA_MIME, request.mime)
+                    request.initialPath?.let { putExtra(PickerActivity.EXTRA_INITIAL_PATH, it) }
+                    request.suggestedName?.let { putExtra(PickerActivity.EXTRA_SUGGESTED_NAME, it) }
+                },
+            )
+        }
+    }
+
+    val notificationPermissionQueue = remember { mutableStateListOf<Long>() }
+    var activeNotificationRequest by remember { mutableStateOf<Long?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val id = activeNotificationRequest
+        activeNotificationRequest = null
+        if (id != null) PluginRuntime.resolveNotificationPermission(id, granted)
+        if (granted) TaskBoard.refreshNotifications()
+    }
+    LaunchedEffect(activeNotificationRequest, notificationPermissionQueue.size) {
+        if (activeNotificationRequest == null && notificationPermissionQueue.isNotEmpty()) {
+            val id = notificationPermissionQueue.removeAt(0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                activeNotificationRequest = id
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                PluginRuntime.resolveNotificationPermission(id, true)
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         PluginRuntime.events.collect { event ->
             when (event) {
@@ -602,6 +667,8 @@ fun AppShell(
                     stack.push(Route.PluginScreen(event.pluginId, event.screenId, screen.title, event.args))
                 }
                 is PluginEvent.Message -> message(event.text)
+                is PluginEvent.Pick -> pluginPickQueue += event.request
+                is PluginEvent.RequestNotificationPermission -> notificationPermissionQueue += event.id
             }
         }
     }
@@ -644,7 +711,8 @@ fun AppShell(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = route == Route.Files && !transferActive && !explorerSidePanel,
+        gesturesEnabled = (route == Route.Files || route == Route.Plugins || route is Route.PluginScreen) &&
+            !transferActive && !explorerSidePanel,
         drawerContent = {
             ModalDrawerSheet(
                 drawerShape = RoundedCornerShape(topEnd = 40.dp, bottomEnd = 40.dp),

@@ -40,6 +40,73 @@ interface PluginHost {
     fun dataDir(): File
 
     fun pluginDir(): File
+
+    fun pick(
+        mode: PluginPickMode = PluginPickMode.FILE,
+        mime: String = "*/*",
+        initialPath: String? = null,
+        suggestedName: String? = null,
+        onResult: (PluginPickResult?) -> Unit,
+    ): Boolean
+
+    fun pickFile(
+        mime: String = "*/*",
+        initialPath: String? = null,
+        onResult: (PluginPickResult?) -> Unit,
+    ): Boolean = pick(PluginPickMode.FILE, mime, initialPath, null, onResult)
+
+    fun pickFiles(
+        mime: String = "*/*",
+        initialPath: String? = null,
+        onResult: (PluginPickResult?) -> Unit,
+    ): Boolean = pick(PluginPickMode.FILES, mime, initialPath, null, onResult)
+
+    fun pickDirectory(
+        initialPath: String? = null,
+        onResult: (PluginPickResult?) -> Unit,
+    ): Boolean = pick(PluginPickMode.DIRECTORY, "*/*", initialPath, null, onResult)
+
+    fun saveFile(
+        suggestedName: String,
+        mime: String = "*/*",
+        initialPath: String? = null,
+        onResult: (PluginPickResult?) -> Unit,
+    ): Boolean = pick(PluginPickMode.SAVE, mime, initialPath, suggestedName, onResult)
+
+    fun startTask(title: String, cancellable: Boolean = true, onCancel: () -> Unit = {}): PluginTask
+
+    fun hasNotificationPermission(): Boolean
+
+    fun requestNotificationPermission(onResult: (Boolean) -> Unit): Boolean
+}
+
+enum class PluginPickMode { FILE, FILES, DIRECTORY, SAVE }
+
+data class PluginPickResult(
+    val mode: PluginPickMode,
+    val paths: List<String>,
+    val uris: List<Uri>,
+) {
+    val uri: Uri? get() = uris.firstOrNull()
+}
+
+interface PluginTask {
+    val id: Long
+
+    fun update(
+        title: String? = null,
+        detail: String? = null,
+        fraction: Float? = null,
+        indeterminate: Boolean? = null,
+    )
+
+    fun setProgress(done: Long, total: Long, detail: String = "")
+
+    fun hide(notify: Boolean = true)
+
+    fun show()
+
+    fun finish()
 }
 
 class PluginFile(

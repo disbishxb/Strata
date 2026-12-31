@@ -32,8 +32,8 @@ Every installed plugin owns `files/plugins/<id>/`. Enabling, disabling and unins
   "version": "1.0",
   "author": "Example",
   "description": "Adds ZPAQ support.",
-  "api": 3,
-  "minApp": 20000,
+  "api": 4,
+  "minApp": 20201,
   "entry": "com.example.zpaq.ZpaqPlugin",
   "preUninstall": [
     { "type": "delete", "path": "cache/zpaq/index" },
@@ -42,7 +42,7 @@ Every installed plugin owns `files/plugins/<id>/`. Enabling, disabling and unins
 }
 ```
 
-`id` must match `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`. `name` is limited to 80 characters, `version` to 32. `api` is currently `1` to `3`. `minApp` is required and must be a Strata version code of at least `20000` (v2.0.0); packages without it, packages that declare an older floor, and packages that need a newer app are rejected. `entry` is an optional fully qualified class name that implements `dev.cluvex.strata.plugin.api.StrataPlugin`. Unknown fields are ignored so the format can grow.
+`id` must match `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`. `name` is limited to 80 characters, `version` to 32. `api` is currently `1` to `4` (`api 4` requires v2.2.1, versionCode 20201). `minApp` is required and must be a Strata version code of at least `20000` (v2.0.0); packages without it, packages that declare an older floor, and packages that need a newer app are rejected. `entry` is an optional fully qualified class name that implements `dev.cluvex.strata.plugin.api.StrataPlugin`. Unknown fields are ignored so the format can grow.
 
 ### Signatures
 
@@ -206,8 +206,24 @@ class ZpaqPlugin : StrataPlugin {
 - `registerMenuEntry(entry)` for drawer menu entries that open a registered screen.
 - `overrideText(name, value)`, `setAccent(color)` and `setWallpaperColors(enabled)` for runtime UI overrides.
 - `showMessage(text)`, `dataDir()`, `pluginDir()` and `context` for tools and storage in `files/plugin-data/<id>/`; `pluginDir()` gives access to files bundled in the package.
+- `pick(mode, mime, initialPath, suggestedName, onResult)` opens Strata's built-in file picker. `PluginPickMode` supports `FILE`, `FILES`, `DIRECTORY` and `SAVE`; the result is delivered as `PluginPickResult(mode, paths, uris)` to `onResult`, or `null` when cancelled. `pickFile`, `pickFiles`, `pickDirectory` and `saveFile` are shortcuts for the common modes; returning `false` means the host cannot start the request.
+- `startTask(title, cancellable, onCancel)` registers a background task on Strata's task board and returns a `PluginTask`: `update` changes the title, detail, progress and indeterminate state, `setProgress(done, total, detail)` updates byte progress, `hide(notify)` moves the task to the task panel with a notification, and `show`/`finish` restore or complete it. Tasks appear in the explorer task panel, and hidden tasks are notified by Strata's foreground service.
+- `hasNotificationPermission()` and `requestNotificationPermission(onResult)` check and request the Android 13+ notification permission; task notifications are shown after it is granted, and the callback reports whether it was granted.
 
-Code plugins run in Strata's process with the app's permissions. Only install packages you trust. A broken plugin code entry is logged and its declarative overrides still work.
+Picker and task example:
+
+```kotlin
+host.pickFile(mime = "application/zip") { picked ->
+    val path = picked?.paths?.firstOrNull() ?: return@pickFile
+    host.requestNotificationPermission { granted ->
+        val task = host.startTask("ZPAQ")
+        task.setProgress(0, 1, path)
+        task.finish()
+    }
+}
+```
+
+Code plugins run in Strata's process with the app's permissions and can use the host's picker, task and notification facilities. Only install packages you trust. A broken plugin code entry is logged and its declarative overrides still work.
 
 ## Limits
 
