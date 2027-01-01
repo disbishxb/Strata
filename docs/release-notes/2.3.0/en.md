@@ -11,6 +11,8 @@ Strata is a free, open-source Android file manager for power users: multi-pane b
 - Long-press menus can create a home-screen shortcut for a file or folder.
 - Delete dialogs offer a high-speed mode for local deletions (shown per MT's threshold, including large folders such as smali output).
 - Database editor: Structure/Data table tabs, field/index/trigger overview, filter condition types, SQL example statements and execution timing.
+- Sorting can now be saved for all folders, for the current pane, or for only the current folder, so each pane keeps its own order; pane orders persist across launches and are included in settings backup.
+- A new Exit browse action closes the app; it is available in the bottom bar overflow and can be moved through toolbar customization.
 
 ## Improvements
 
@@ -20,6 +22,8 @@ Strata is a free, open-source Android file manager for power users: multi-pane b
 - Clicking a `.url` file now extracts its address and opens the system text share sheet.
 - Editor paging follows MT's standard: files up to 20,000,000 characters stay in one page.
 - Settings → Root and Shizuku now offers a custom `su` command.
+- Files opened from other apps now correctly resolve paths under shared storage's Android/data folders. When a file's location still cannot be reached, a details dialog explains why and offers root or Shizuku access, or saving a copy to Download.
+- Release builds no longer fail on desktop-only ImageIO references inside the audio tag library.
 
 - Fonts can be enabled from the Fonts manager; the enabled font is applied to all app UI text, with the system font as default.
 - The music player cover/lyrics switch now uses horizontal swiping with tappable dots instead of text buttons.

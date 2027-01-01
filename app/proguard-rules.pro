@@ -96,3 +96,7 @@
 -dontwarn java.net.spi.InetAddressResolverProvider
 -dontwarn org.xbill.DNS.spi.DnsjavaInetAddressResolverProvider
 -dontwarn sun.net.spi.nameservice.NameServiceDescriptor
+
+# jaudiotagger partially references desktop ImageIO APIs that are absent on Android.
+-dontwarn javax.imageio.**
+-dontwarn java.awt.**

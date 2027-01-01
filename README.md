@@ -16,7 +16,7 @@ Contributions are welcome — the project is currently maintained by a single pe
 
 ## Features
 
-- **Files**: two panes side by side, drag and drop onto folders, root and Shizuku access, recycle bin, search by name (plain, glob or regex) or by content, batch rename, bookmarks, permissions, symbolic links, split and merge, checksums, file encryption
+- **Files**: two panes side by side, per-pane sorting, incoming-file access details and an Exit action, drag and drop onto folders, root and Shizuku access, recycle bin, search by name (plain, glob or regex) or by content, batch rename, bookmarks, permissions, symbolic links, split and merge, checksums, file encryption
 - **Archives**: open and extract ZIP, 7z, RAR, TAR, GZ, XZ, ZST, LZ4 and more; create ZIP, 7z and TAR archives (plain, GZ, BZ2, XZ or ZST), with passwords for ZIP and 7z; edit files inside ZIP archives without unpacking them
 - **APK tools**: app details, split APK install, signing (v1–v3) with saved or imported keys, cloning with a new name and icon, DEX and smali editing, Java decompilation, manifest and resource editing
 - **Apps**: installed apps, with force stop, disable, hide and suspend through root, Shizuku or Dhizuku — whichever the phone allows
