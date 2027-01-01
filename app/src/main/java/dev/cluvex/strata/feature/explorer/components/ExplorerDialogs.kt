@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -23,6 +26,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +43,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -47,6 +54,9 @@ import androidx.compose.ui.unit.dp
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.model.SortBy
 import dev.cluvex.strata.core.model.SortOrder
+import dev.cluvex.strata.core.model.SortScope
+import dev.cluvex.strata.feature.explorer.IncomingCopy
+import dev.cluvex.strata.feature.explorer.IncomingIssue
 import dev.cluvex.strata.ui.expressive.Art
 import dev.cluvex.strata.ui.expressive.ArtTone
 import dev.cluvex.strata.ui.expressive.ExpressiveDialog
@@ -224,6 +234,56 @@ fun DeleteDialog(
     )
 }
 
+@Composable
+fun IncomingAccessDialog(
+    copy: IncomingCopy,
+    onGrantRoot: () -> Unit,
+    onUseShizuku: () -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.explorer_incoming_hidden, copy.name)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(
+                        when (copy.issue) {
+                            IncomingIssue.HIDDEN -> R.string.explorer_incoming_issue_hidden
+                            IncomingIssue.PROTECTED -> R.string.explorer_incoming_issue_protected
+                            IncomingIssue.PRIVATE -> R.string.explorer_incoming_issue_private
+                            IncomingIssue.UNREACHABLE -> R.string.explorer_incoming_issue_unreachable
+                        },
+                    ),
+                )
+                SelectionContainer {
+                    Text(
+                        copy.path ?: copy.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 12.dp).testTag("incoming-path"),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Row {
+                when (copy.issue) {
+                    IncomingIssue.HIDDEN -> TextButton(onClick = onSave) { Text(stringResource(R.string.explorer_incoming_save)) }
+                    IncomingIssue.PROTECTED -> {
+                        TextButton(onClick = onUseShizuku) { Text(stringResource(R.string.explorer_incoming_use_shizuku)) }
+                        TextButton(onClick = onGrantRoot) { Text(stringResource(R.string.explorer_incoming_grant_root)) }
+                    }
+                    IncomingIssue.PRIVATE -> TextButton(onClick = onGrantRoot) { Text(stringResource(R.string.explorer_incoming_grant_root)) }
+                    IncomingIssue.UNREACHABLE -> Unit
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SortSheet(
@@ -232,9 +292,10 @@ fun SortSheet(
     onChange: (SortOrder) -> Unit,
     onToggleHidden: (Boolean) -> Unit,
     onDismiss: () -> Unit,
-    thisFolderOnly: Boolean? = null,
+    scope: SortScope? = null,
+    showPaneScope: Boolean = false,
     folderName: String = "",
-    onThisFolderOnly: (Boolean) -> Unit = {},
+    onScope: (SortScope) -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
@@ -273,19 +334,55 @@ fun SortSheet(
 
             ToggleRow(stringResource(R.string.explorer_folders_first), current.dirsFirst) { onChange(current.copy(dirsFirst = it)) }
             ToggleRow(stringResource(R.string.common_show_hidden), showHidden) { onToggleHidden(it) }
-            if (thisFolderOnly != null) {
+            if (scope != null) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                ToggleRow(
-                    if (folderName.isBlank()) stringResource(R.string.explorer_only_this_folder) else stringResource(R.string.explorer_only_this_folder_named, folderName),
-                    thisFolderOnly,
-                    tag = "sort-this-folder",
-                ) { onThisFolderOnly(it) }
                 Text(
-                    stringResource(if (thisFolderOnly) R.string.explorer_sort_own_on else R.string.explorer_sort_own_off),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.explorer_sort_apply_to),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp).semantics { heading() },
                 )
+                Column(Modifier.selectableGroup()) {
+                    ScopeRow(
+                        stringResource(R.string.explorer_sort_scope_all),
+                        stringResource(R.string.explorer_sort_scope_all_summary),
+                        scope == SortScope.ALL,
+                        tag = "sort-scope-all",
+                    ) { onScope(SortScope.ALL) }
+                    if (showPaneScope) {
+                        ScopeRow(
+                            stringResource(R.string.explorer_sort_scope_pane),
+                            stringResource(R.string.explorer_sort_scope_pane_summary),
+                            scope == SortScope.PANE,
+                            tag = "sort-scope-pane",
+                        ) { onScope(SortScope.PANE) }
+                    }
+                    ScopeRow(
+                        if (folderName.isBlank()) stringResource(R.string.explorer_only_this_folder) else stringResource(R.string.explorer_only_this_folder_named, folderName),
+                        stringResource(R.string.explorer_sort_scope_folder_summary),
+                        scope == SortScope.FOLDER,
+                        tag = "sort-this-folder",
+                    ) { onScope(SortScope.FOLDER) }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun ScopeRow(title: String, summary: String, selected: Boolean, tag: String, onSelect: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, onClick = { if (!selected) onSelect() }, role = Role.RadioButton)
+            .testTag(tag)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(Modifier.padding(start = 16.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
