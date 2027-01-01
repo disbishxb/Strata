@@ -16,11 +16,11 @@ Strata is a free, open-source Android file manager for power users: multi-pane b
 
 ## Improvements
 
-- Audio cover thumbnails now fall back to explicit tag parsing, fixing previews for files with very large ID3 artwork or extra frames (such as `/sdcard/Music/起床号.mp3`).
+- Audio cover thumbnails now fall back to explicit tag parsing, fixing previews for files with very large ID3 artwork or extra frames.
 - Plugin-declared archive formats are treated as ZIP containers during extraction, so opening contents from plugin archives no longer reports "Unsupported archive".
 - DEX files get their own file icon.
 - Clicking a `.url` file now extracts its address and opens the system text share sheet.
-- Editor paging follows MT's standard: files up to 20,000,000 characters stay in one page.
+- Editor paging now keeps files up to 20,000,000 characters in a single page.
 - Settings → Root and Shizuku now offers a custom `su` command.
 - Files opened from other apps now correctly resolve paths under shared storage's Android/data folders. When a file's location still cannot be reached, a details dialog explains why and offers root or Shizuku access, or saving a copy to Download.
 - Release builds no longer fail on desktop-only ImageIO references inside the audio tag library.
