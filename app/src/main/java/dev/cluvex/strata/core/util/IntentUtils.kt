@@ -52,6 +52,15 @@ object IntentUtils {
         context.startActivity(Intent.createChooser(intent, item.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    fun shareText(context: Context, text: String, subject: String? = null) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            if (!subject.isNullOrBlank()) putExtra(Intent.EXTRA_SUBJECT, subject)
+        }
+        context.startActivity(Intent.createChooser(intent, subject).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     /**
      * Shares files through FileProvider content URIs. Files this process cannot
      * read directly (restricted directories such as Android/data reached through

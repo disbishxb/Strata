@@ -24,6 +24,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.cluvex.strata.core.data.SettingsRepository
 import dev.cluvex.strata.core.data.StrataSettings
+import dev.cluvex.strata.core.root.RootManager
 import dev.cluvex.strata.core.i18n.L10n
 import dev.cluvex.strata.core.sound.UiSounds
 import dev.cluvex.strata.core.util.Formatters
@@ -59,6 +60,8 @@ class MainActivity : FragmentActivity() {
     )
 
     private val incomingRequest = mutableStateOf<IncomingRequest?>(null)
+    private val shortcutTarget = mutableStateOf<String?>(null)
+    private val shortcutAction = mutableStateOf<String?>(null)
     private var incomingSeq = 0L
 
     private fun aliasOf(intent: Intent): String =
@@ -152,12 +155,15 @@ class MainActivity : FragmentActivity() {
         UiSounds.enabled = initial.appearance.sounds
         UiSounds.inSilent = initial.appearance.soundsInSilent
         incomingRequest.value = resolveIncoming(intent)
+        shortcutTarget.value = intent?.getStringExtra(dev.cluvex.strata.core.util.Shortcuts.EXTRA_SHORTCUT_PATH)
+        shortcutAction.value = intent?.getStringExtra(dev.cluvex.strata.core.util.Shortcuts.EXTRA_SHORTCUT_ACTION)
         setContent {
             val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = initial)
             val sounds = settings.appearance.sounds
             LaunchedEffect(sounds) { UiSounds.enabled = sounds }
             val inSilent = settings.appearance.soundsInSilent
             LaunchedEffect(inSilent) { UiSounds.inSilent = inSilent }
+            LaunchedEffect(settings.rootSuCommand) { RootManager.setSuCommand(settings.rootSuCommand) }
             val secure = settings.security.secureScreen
             LaunchedEffect(secure) {
                 if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -169,7 +175,7 @@ class MainActivity : FragmentActivity() {
             }
             Formatters.solarHijri = settings.list.persianCalendar
             val scope = rememberCoroutineScope()
-            StrataTheme(appearance = settings.appearance) {
+            StrataTheme(appearance = settings.appearance, activeFont = settings.activeFont) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     CompositionLocalProvider(LocalUiDensity provides settings.uiDensity, LocalSettings provides settings) {
                         Box(Modifier.fillMaxSize()) {
@@ -180,6 +186,8 @@ class MainActivity : FragmentActivity() {
                                     settingsRepo = settingsRepo,
                                     startPath = startPath,
                                     startPathOther = startPath2,
+                                    shortcutPath = shortcutTarget.value,
+                                    shortcutAction = shortcutAction.value,
                                     incoming = request?.pdf,
                                     incomingFile = request?.file,
                                     incomingMode = request?.mode ?: IncomingMode.LOCATE,
@@ -199,5 +207,7 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         resolveIncoming(intent)?.let { incomingRequest.value = it }
+        intent.getStringExtra(dev.cluvex.strata.core.util.Shortcuts.EXTRA_SHORTCUT_PATH)?.let { shortcutTarget.value = it }
+        shortcutAction.value = intent.getStringExtra(dev.cluvex.strata.core.util.Shortcuts.EXTRA_SHORTCUT_ACTION)
     }
 }

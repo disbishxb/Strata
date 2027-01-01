@@ -17,6 +17,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import android.Manifest
@@ -33,6 +34,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -41,14 +43,19 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.AppShortcut
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,6 +91,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -121,6 +129,8 @@ import dev.cluvex.strata.core.termux.TermuxProjects
 import dev.cluvex.strata.core.util.FileKind
 import dev.cluvex.strata.core.util.FileKinds
 import dev.cluvex.strata.core.util.IntentUtils
+import dev.cluvex.strata.core.util.ShortcutIcon
+import dev.cluvex.strata.core.util.Shortcuts
 import dev.cluvex.strata.feature.explorer.dnd.DragLayer
 import dev.cluvex.strata.feature.explorer.dnd.FileDragState
 import dev.cluvex.strata.feature.explorer.dnd.LocalFileDrag
@@ -138,6 +148,8 @@ import dev.cluvex.strata.feature.explorer.components.ChecksumDialog
 import dev.cluvex.strata.feature.explorer.components.CreateArchiveDialog
 import dev.cluvex.strata.feature.explorer.components.CreateLinkDialog
 import dev.cluvex.strata.feature.explorer.components.DeleteDialog
+import dev.cluvex.strata.ui.rememberTileIconBitmap
+import dev.cluvex.strata.ui.theme.KindPalette
 import dev.cluvex.strata.feature.explorer.components.EncryptDialog
 import dev.cluvex.strata.feature.explorer.components.ExplorerBottomBar
 import dev.cluvex.strata.feature.explorer.components.InputDialog
@@ -164,6 +176,7 @@ import dev.cluvex.strata.feature.termux.NewProjectSheet
 import dev.cluvex.strata.feature.termux.ProjectRunSheet
 import dev.cluvex.strata.feature.termux.TerminalGate
 import dev.cluvex.strata.feature.termux.TermuxViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private sealed interface Dialog {
@@ -191,6 +204,7 @@ private sealed interface Dialog {
     data class Properties(val items: List<FileItem>) : Dialog
     data class NewProject(val dir: String) : Dialog
     data class RunProject(val project: Project) : Dialog
+    data class Shortcut(val item: FileItem) : Dialog
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -203,6 +217,9 @@ fun ExplorerScreen(
     onCompare: (FileItem, FileItem) -> Unit,
     onOpenSearch: (String) -> Unit,
     onOpenFfmpeg: (List<String>) -> Unit = {},
+    onOpenAudioTags: (FileItem) -> Unit = {},
+    onOpenEditor: () -> Unit = {},
+    onOpenShortcuts: () -> Unit = {},
     onOpenDrawer: () -> Unit,
     onCustomize: (ToolbarTab) -> Unit = {},
     drawerOpen: Boolean = false,
@@ -380,6 +397,9 @@ fun ExplorerScreen(
     fun visibleOfActive() = visibleItems(ui.activePane, ui.settings, ui.query).map { it.path }
 
     val selection = ui.activePane.items.filter { it.path in ui.activePane.selected }
+    val hasAudioSelection = selection.count { !it.isDirectory } == 1 && selection.any {
+        !it.isDirectory && dev.cluvex.strata.core.util.FileKinds.of(it) == dev.cluvex.strata.core.util.FileKind.AUDIO
+    }
     val hasMediaSelection = selection.any {
         if (it.isDirectory) false else {
             val kind = dev.cluvex.strata.core.util.FileKinds.of(it)
@@ -461,6 +481,11 @@ fun ExplorerScreen(
                             IconButton(onClick = { overflow = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.explorer_options)) }
                             DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.editor_title)) },
+                                    leadingIcon = { Icon(Icons.Rounded.EditNote, contentDescription = null) },
+                                    onClick = { overflow = false; onOpenEditor() },
+                                )
+                                DropdownMenuItem(
                                     text = {
                                         Text(
                                             stringResource(
@@ -521,6 +546,7 @@ fun ExplorerScreen(
                 clipboardIsMove = ui.clipboard?.move == true,
                 selectedFiles = selection.count { !it.isDirectory },
                 selectedMedia = hasMediaSelection,
+                selectedAudio = hasAudioSelection,
                 remote = ui.isRemote(ui.active),
                 projectLabel = project?.kind?.label,
                 smaliFolder = smaliFolder,
@@ -604,6 +630,7 @@ fun ExplorerScreen(
                     onRestore = { vm.restoreFromVault(ui.active) },
                     onBase64 = { vm.openBase64Selection(ui.active) },
                     onFfmpeg = { onOpenFfmpeg(selectionInOrder().filterNot { it.isDirectory }.map { it.path }) },
+                    onAudioTags = { selectionInOrder().firstOrNull { !it.isDirectory }?.let(onOpenAudioTags) },
                     onTransferAnchor = { move, centerX ->
                         if (move) moveAnchor = centerX else copyAnchor = centerX
                     },
@@ -856,7 +883,8 @@ fun ExplorerScreen(
             count = ui.activePane.selected.size,
             recycleByDefault = ui.settings.trashByDefault,
             allowRecycle = remember(ui.active, ui.activePane.path, ui.activePane.viaRoot) { vm.canRecycle(ui.active) },
-            onConfirm = { toBin -> vm.deleteSelection(ui.active, toBin); dialog = Dialog.None },
+            allowFast = !ui.isRemote(ui.active) && selection.size <= 500,
+            onConfirm = { toBin, fast -> vm.deleteSelection(ui.active, toBin, fast); dialog = Dialog.None },
             onDismiss = { dialog = Dialog.None },
         )
         Dialog.Sort -> {
@@ -926,6 +954,8 @@ fun ExplorerScreen(
                 onRestore = { dialog = Dialog.None; vm.restoreFromVault(d.pane, listOf(d.item)) },
                 onBase64 = { vm.openBase64(d.pane, d.item); dialog = Dialog.None },
                 onFfmpeg = { dialog = Dialog.None; onOpenFfmpeg(listOf(d.item.path)) },
+                onAudioTags = { dialog = Dialog.None; onOpenAudioTags(d.item) },
+                onShortcut = { dialog = Dialog.Shortcut(d.item) },
                 onExportList = {
                     val expandable = d.item.isDirectory || ArchiveReader.supports(d.item.name)
                     if (expandable) {
@@ -958,6 +988,153 @@ fun ExplorerScreen(
             onDismiss = { dialog = Dialog.None },
         )
 
+        is Dialog.Shortcut -> {
+            val item = d.item
+            val supportsIconShortcut = Build.VERSION.SDK_INT >= 25
+            var shortcutType by remember(item.path) { mutableStateOf(if (supportsIconShortcut) "icon" else "desktop") }
+            var action by remember(item.path) { mutableStateOf(Shortcuts.ACTION_OPEN) }
+            var icon by remember(item.path) { mutableStateOf(ShortcutIcon.DEFAULT) }
+            val kind = FileKinds.of(item)
+            val kindIcon = FileKinds.getCustomIcon(item.extension) ?: kind.icon
+            val colors = MaterialTheme.colorScheme
+            val tile = KindPalette.colors(kind, ui.settings.appearance.colorfulIcons, colors, colors.surface.luminance() < 0.5f)
+            val fileTile = rememberTileIconBitmap(kindIcon, tile.container, tile.content)
+            val chosenBitmap = if (icon == ShortcutIcon.FILE_KIND) fileTile else null
+            val actions = buildList {
+                add(Shortcuts.ACTION_OPEN to stringResource(R.string.shortcut_action_open))
+                add(Shortcuts.ACTION_LOCATE to stringResource(R.string.shortcut_action_locate))
+                if (!item.isDirectory) {
+                    add(Shortcuts.ACTION_TEXT to stringResource(R.string.shortcut_action_text))
+                    add(Shortcuts.ACTION_HEX to stringResource(R.string.shortcut_action_hex))
+                }
+            }
+            fun createHome() {
+                scope.launch {
+                    val result = Shortcuts.create(context, item.path, item.name, action, icon, chosenBitmap)
+                    when (result) {
+                        Shortcuts.Result.Requested -> {
+                            delay(900)
+                            val pinned = Shortcuts.isPinned(context, item.path, action, icon)
+                            if (pinned) {
+                                snackbar.showSnackbar(context.getString(R.string.shortcut_created))
+                            } else if (Shortcuts.isXiaomi()) {
+                                val reply = snackbar.showSnackbar(
+                                    context.getString(R.string.shortcut_permission_hint),
+                                    actionLabel = context.getString(R.string.shortcut_open_settings),
+                                    withDismissAction = true,
+                                )
+                                if (reply == SnackbarResult.ActionPerformed) Shortcuts.openPermissionSettings(context)
+                            } else {
+                                snackbar.showSnackbar(context.getString(R.string.shortcut_requested_hint))
+                            }
+                        }
+                        Shortcuts.Result.Added -> snackbar.showSnackbar(context.getString(R.string.shortcut_icon_created))
+                        Shortcuts.Result.PermissionDenied -> {
+                            val reply = snackbar.showSnackbar(
+                                context.getString(R.string.shortcut_permission_hint),
+                                actionLabel = context.getString(R.string.shortcut_open_settings),
+                                withDismissAction = true,
+                            )
+                            if (reply == SnackbarResult.ActionPerformed) Shortcuts.openPermissionSettings(context)
+                        }
+                        Shortcuts.Result.Unsupported -> snackbar.showSnackbar(context.getString(R.string.shortcut_unsupported))
+                        is Shortcuts.Result.Failed -> snackbar.showSnackbar(context.getString(R.string.shortcut_failed))
+                    }
+                }
+            }
+            AlertDialog(
+                onDismissRequest = { dialog = Dialog.None },
+                title = { Text(stringResource(R.string.shortcut_choice_title)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(item.name, style = MaterialTheme.typography.bodyMedium)
+                        if (supportsIconShortcut) {
+                            Text(
+                                stringResource(R.string.shortcut_type_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                            Row(
+                                Modifier.fillMaxWidth().clickable { shortcutType = "icon" }.padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = shortcutType == "icon", onClick = null)
+                                Text(stringResource(R.string.shortcut_type_icon), modifier = Modifier.padding(start = 8.dp))
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().clickable { shortcutType = "desktop" }.padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = shortcutType == "desktop", onClick = null)
+                                Text(stringResource(R.string.shortcut_desktop), modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
+                        Text(
+                            stringResource(R.string.shortcut_action_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 10.dp),
+                        )
+                        actions.forEach { (code, label) ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { action = code }.padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = action == code, onClick = null)
+                                Text(label, modifier = Modifier.padding(start = 8.dp))
+                            }
+                        }
+                        Text(
+                            stringResource(R.string.shortcut_icon_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 10.dp),
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ShortcutIcon.entries.forEach { option ->
+                                FilterChip(
+                                    selected = icon == option,
+                                    onClick = { icon = option },
+                                    label = { Text(stringResource(option.label)) },
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = {
+                                dialog = Dialog.None
+                                onOpenShortcuts()
+                            },
+                            modifier = Modifier.padding(top = 6.dp),
+                        ) { Text(stringResource(R.string.shortcuts_manager_title)) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        dialog = Dialog.None
+                        if (shortcutType == "icon" && supportsIconShortcut) {
+                            scope.launch {
+                                val result = Shortcuts.createIconShortcut(context, item.path, item.name, action, icon, chosenBitmap)
+                                snackbar.showSnackbar(
+                                    context.getString(
+                                        if (result == Shortcuts.Result.Added) R.string.shortcut_icon_created
+                                        else R.string.shortcut_icon_failed,
+                                    ),
+                                )
+                            }
+                        } else {
+                            createHome()
+                        }
+                    }) { Text(stringResource(R.string.common_ok)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { dialog = Dialog.None }) { Text(stringResource(R.string.common_cancel)) }
+                },
+            )
+        }
         is Dialog.Checksum -> ChecksumDialog(item = d.item, onDismiss = { dialog = Dialog.None })
         is Dialog.Properties -> PropertiesSheet(
             items = d.items,

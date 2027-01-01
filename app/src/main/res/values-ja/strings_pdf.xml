@@ -132,4 +132,12 @@
     <string name="media_font_otc">OpenType コレクション (CFF)</string>
     <string name="media_channel_name">メディア再生</string>
     <string name="media_notification_video">動画を再生中</string>
+    <string name="media_lyrics">歌詞</string>
+    <string name="media_lyrics_empty">歌詞がありません</string>
+    <string name="media_lyrics_hint">曲と同じ名前の .lrc ファイルを同じフォルダーに置くか、音声ファイルに歌詞を埋め込んでください。</string>
+    <string name="media_lyrics_back_to_current">現在の行へ</string>
+    <string name="media_font_preset_latin">英字</string>
+    <string name="media_font_preset_chinese">中国語</string>
+    <string name="media_font_preset_digits">数字</string>
+    <string name="media_font_preset_symbols">記号</string>
 </resources>

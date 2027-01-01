@@ -26,18 +26,28 @@ object AudioArtwork {
     const val SIZE = 256
 
     fun load(path: String, size: Int = SIZE): Bitmap? {
+        retrieverBytes(path)?.let { decode(it, size) }?.let { return it }
+        // Some mp3 tags (for example large APIC frames behind an XMP PRIV frame)
+        // are not surfaced by MediaMetadataRetriever; read them explicitly.
+        val fallback = runCatching { AudioTags.read(java.io.File(path)).artwork }.getOrNull()
+        return fallback?.let { decode(it, size) }
+    }
+
+    private fun retrieverBytes(path: String): ByteArray? {
         val retriever = MediaMetadataRetriever()
-        val bytes = try {
+        return try {
             retriever.setDataSource(path)
-            retriever.embeddedPicture
+            retriever.embeddedPicture?.takeIf { it.isNotEmpty() }
         } catch (_: RuntimeException) {
             null
         } catch (_: java.io.IOException) {
             null
         } finally {
             runCatching { retriever.release() }
-        } ?: return null
-        if (bytes.isEmpty()) return null
+        }
+    }
+
+    private fun decode(bytes: ByteArray, size: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         val longest = maxOf(bounds.outWidth, bounds.outHeight)

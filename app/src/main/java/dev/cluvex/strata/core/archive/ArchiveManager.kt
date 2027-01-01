@@ -65,16 +65,18 @@ object ArchiveManager {
     }
 
     private val tarballSuffixes = listOf(".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst", ".tar.zstd", ".tzst", ".tar.lz4", ".tlz4", ".tar")
-    private val zipSuffixes = listOf(".zip", ".jar", ".apk", ".apks", ".xapk", ".apkm", ".war", ".mtz")
+    private val zipSuffixes = listOf(".zip", ".jar", ".apk", ".apks", ".xapk", ".apkm", ".war", ".mtz", ".aar", ".strp")
     private val singleSuffixes = listOf(".gz", ".bz2", ".xz", ".zst", ".zstd", ".lz4")
 
     fun isExtractable(name: String): Boolean {
         val n = name.lowercase()
+        if (dev.cluvex.strata.core.plugin.PluginRuntime.isArchive(name)) return true
         if (DshzArchive.isDshz(n)) return true
         ArchiveVolumes.baseName(name)?.let { if (DshzArchive.isDshz(it)) return true }
         if (GshzArchive.isGshz(n)) return true
         if (ChmArchive.isChm(n)) return true
         return zipSuffixes.any { n.endsWith(it) } ||
+            dev.cluvex.strata.core.plugin.PluginRuntime.isArchive(name) ||
             n.endsWith(".7z") ||
             RarArchive.isRar(n) ||
             tarballSuffixes.any { n.endsWith(it) } ||
@@ -86,6 +88,7 @@ object ArchiveManager {
         if (RarArchive.isRar(n)) return RarArchive.baseName(n).ifEmpty { "archive" }
         val suffix = (listOf(".dshz", ".gshz", ".chm") + tarballSuffixes + zipSuffixes + singleSuffixes + ".7z")
             .firstOrNull { n.lowercase().endsWith(it) }
+            ?: if (dev.cluvex.strata.core.plugin.PluginRuntime.isArchive(n)) ".${n.substringAfterLast('.')}" else null
         return if (suffix != null) n.dropLast(suffix.length).ifEmpty { "archive" } else "${n}_extracted"
     }
 
@@ -112,7 +115,7 @@ object ArchiveManager {
                 DshzArchive.isDshz(name) || DshzArchive.isDshz(ArchiveVolumes.baseName(name) ?: "") -> extractDshz(file, from, out, pw)
                 GshzArchive.isGshz(name) -> extractGshz(file, from, out)
                 ChmArchive.isChm(name) -> extractChm(file, from, out)
-                zipSuffixes.any { name.endsWith(it) } -> extractZip(file, from, out, pw)
+                zipSuffixes.any { name.endsWith(it) } || dev.cluvex.strata.core.plugin.PluginRuntime.isArchive(file.name) -> extractZip(file, from, out, pw)
                 name.endsWith(".7z") -> extractSevenZ(file, from, out, pw)
                 RarArchive.isRar(name) -> extractRar(file, from, out, pw)
                 tarballSuffixes.any { name.endsWith(it) } -> extractTar(file, name, from, out)

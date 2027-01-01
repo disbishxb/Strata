@@ -132,4 +132,12 @@
     <string name="media_font_otc">مجموعه OpenType (CFF)</string>
     <string name="media_channel_name">پخش رسانه</string>
     <string name="media_notification_video">در حال پخش ویدیو</string>
+    <string name="media_lyrics">متن آهنگ</string>
+    <string name="media_lyrics_empty">متنی موجود نیست</string>
+    <string name="media_lyrics_hint">یک فایل .lrc با همان نام کنار آهنگ قرار دهید یا متن را در فایل صوتی جاسازی کنید.</string>
+    <string name="media_lyrics_back_to_current">بازگشت به خط فعلی</string>
+    <string name="media_font_preset_latin">لاتین</string>
+    <string name="media_font_preset_chinese">چینی</string>
+    <string name="media_font_preset_digits">اعداد</string>
+    <string name="media_font_preset_symbols">نمادها</string>
 </resources>

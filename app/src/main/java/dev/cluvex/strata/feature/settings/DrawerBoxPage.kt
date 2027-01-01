@@ -8,6 +8,8 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.FontDownload
+import androidx.compose.material.icons.rounded.AppShortcut
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.MoveToInbox
 import androidx.compose.material.icons.rounded.Outbox
@@ -64,6 +66,8 @@ private fun iconFor(c: DrawerComponent): ImageVector = when (c) {
     DrawerComponent.PLUGINS -> Icons.Rounded.Extension
     DrawerComponent.GRAMMAR -> Icons.Rounded.Style
     DrawerComponent.DRAWER_BOX -> Icons.Rounded.Inbox
+    DrawerComponent.FONTS -> Icons.Rounded.FontDownload
+    DrawerComponent.SHORTCUTS -> Icons.Rounded.AppShortcut
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

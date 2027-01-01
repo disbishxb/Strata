@@ -205,4 +205,11 @@
     <string name="compare_same_size">Размер одинаковый, содержимое разное.</string>
     <string name="compare_size_change">%1$s → %2$s</string>
     <string name="compare_failed">Не удалось сравнить файлы</string>
+    <string name="editor_open_files">Открытые файлы</string>
+    <string name="editor_open_file">Открыть другой файл</string>
+    <string name="editor_keep">Оставить в редакторе</string>
+    <string name="editor_minimize">Свернуть</string>
+    <string name="editor_no_open_files">Нет открытых файлов</string>
+    <string name="editor_close_discard">Закрыть файл и отменить несохранённые изменения?</string>
+    <string name="editor_title">Текстовый редактор</string>
 </resources>

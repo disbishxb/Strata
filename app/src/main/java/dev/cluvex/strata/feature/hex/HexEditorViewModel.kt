@@ -12,6 +12,7 @@ import dev.cluvex.strata.core.hex.PasteFormat
 import dev.cluvex.strata.core.i18n.tr
 import dev.cluvex.strata.core.i18n.trPlural
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,6 +104,11 @@ class HexEditorViewModel : ViewModel() {
     private fun closeDoc() {
         runCatching { doc?.close() }
         doc = null
+    }
+
+    fun release() {
+        closeDoc()
+        viewModelScope.cancel()
     }
 
     override fun onCleared() = closeDoc()

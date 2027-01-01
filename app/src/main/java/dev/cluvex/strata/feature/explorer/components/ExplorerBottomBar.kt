@@ -116,6 +116,7 @@ class BottomBarActions(
     val onExportList: () -> Unit = {},
     val onBase64: () -> Unit = {},
     val onFfmpeg: () -> Unit = {},
+    val onAudioTags: () -> Unit = {},
     /** Reports the window centre of the copy/move button so the slider can align with it. */
     val onTransferAnchor: (move: Boolean, centerX: Float) -> Unit = { _, _ -> },
 )
@@ -137,6 +138,7 @@ fun ExplorerBottomBar(
     actions: BottomBarActions,
     selectedFiles: Int = 0,
     selectedMedia: Boolean = false,
+    selectedAudio: Boolean = false,
     remote: Boolean = false,
     projectLabel: String? = null,
     smaliFolder: Boolean = false,
@@ -173,7 +175,7 @@ fun ExplorerBottomBar(
             modifier = Modifier.fillMaxWidth(),
         ) { selecting ->
             if (selecting) {
-                val context = SelectionContext(selectionCount, selectedFiles, dual, remote, smaliFolder, jarFile, vault, selectedMedia)
+                val context = SelectionContext(selectionCount, selectedFiles, dual, remote, smaliFolder, jarFile, vault, selectedMedia, selectedAudio)
                 SelectionActions(selectionCount, context, activeIsLeft, activeIsCenter, triple, transferEnabled, selection, actions)
             } else {
                 val context = BrowseContext(clipboard = clipboardCount > 0, termux = !remote, project = projectLabel != null)
@@ -360,6 +362,7 @@ private fun SelectionAction.run(a: BottomBarActions, dual: Boolean) = when (this
     SelectionAction.EXPORT -> a.onExportList()
     SelectionAction.BASE64 -> a.onBase64()
     SelectionAction.FFMPEG -> a.onFfmpeg()
+    SelectionAction.AUDIO_TAGS -> a.onAudioTags()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

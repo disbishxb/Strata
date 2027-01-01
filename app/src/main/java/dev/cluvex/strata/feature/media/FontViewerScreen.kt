@@ -4,15 +4,20 @@ import dev.cluvex.strata.ui.isolated
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -22,6 +27,8 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -29,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,11 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.media.FontInfo
+import dev.cluvex.strata.core.media.FontLibrary
 import dev.cluvex.strata.core.media.FontInfoReader
 import dev.cluvex.strata.core.media.MediaFiles
 import dev.cluvex.strata.core.model.FileItem
 import dev.cluvex.strata.core.util.Formatters
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -57,6 +67,7 @@ private val CHARSETS = listOf(
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
     "abcdefghijklmnopqrstuvwxyz",
     "0123456789 !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+    "中文汉字 永字八法 拼音 标点 字体预览",
     "ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی ۰۱۲۳۴۵۶۷۸۹",
 )
 
@@ -77,10 +88,19 @@ fun FontViewerScreen(item: FileItem, onBack: () -> Unit) {
     }
     val defaultSample = stringResource(R.string.media_font_sample)
     var sample by remember(defaultSample) { mutableStateOf(defaultSample) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val presets = listOf(
+        stringResource(R.string.media_font_preset_latin) to "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz",
+        stringResource(R.string.media_font_preset_chinese) to "中文汉字 永字八法 拼音 标点 字体预览",
+        stringResource(R.string.media_font_preset_digits) to "0123456789 ٠١٢٣٤٥٦٧٨٩",
+        stringResource(R.string.media_font_preset_symbols) to "!?@#$%&*()[]{}<>+-=/\\|_~^:;,.\"'",
+    )
     BackHandler(onBack = onBack)
 
     Scaffold(
         modifier = Modifier.testTag("font-viewer"),
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
@@ -88,6 +108,27 @@ fun FontViewerScreen(item: FileItem, onBack: () -> Unit) {
                     Column {
                         Text(loaded?.getOrNull()?.info?.fullName ?: file.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(isolated(file.name), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                val outcome = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        FontLibrary.import(context, MediaFiles.readable(file, access, cacheDir))
+                                    }
+                                }
+                                outcome.onSuccess {
+                                    snackbar.showSnackbar(context.getString(R.string.fonts_imported, it.name))
+                                }.onFailure {
+                                    snackbar.showSnackbar(context.getString(R.string.fonts_import_failed))
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("font-import"),
+                    ) {
+                        Icon(Icons.Rounded.Download, contentDescription = stringResource(R.string.fonts_import))
                     }
                 },
             )
@@ -114,6 +155,20 @@ fun FontViewerScreen(item: FileItem, onBack: () -> Unit) {
                             label = { Text(stringResource(R.string.media_sample_text)) },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            presets.forEach { (label, text) ->
+                                FilterChip(
+                                    selected = sample == text,
+                                    onClick = { sample = text },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
                     }
                     items(listOf(12, 16, 20, 28, 36, 48, 64)) { size ->
                         Column {

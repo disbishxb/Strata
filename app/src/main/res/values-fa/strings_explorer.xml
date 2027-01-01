@@ -315,4 +315,6 @@
     <string name="explorer_task_hide">پنهان کردن در پس‌زمینه</string>
     <string name="explorer_task_panel_empty">کاری در پس‌زمینه نیست</string>
     <string name="explorer_task_show">نمایش</string>
+    <string name="explorer_fast_delete_option">استفاده از حالت پرسرعت</string>
+    <string name="explorer_fast_delete_warning">حالت پرسرعت سطل بازیافت را دور می‌زند، کتابخانه رسانه را فوراً به‌روز نمی‌کند و در میانه راه قابل لغو نیست.</string>
 </resources>

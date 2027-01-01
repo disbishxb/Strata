@@ -151,12 +151,15 @@ fun ConfirmDialog(
 fun DeleteDialog(
     count: Int,
     recycleByDefault: Boolean,
-    onConfirm: (toRecycleBin: Boolean) -> Unit,
+    onConfirm: (toRecycleBin: Boolean, fast: Boolean) -> Unit,
     onDismiss: () -> Unit,
     allowRecycle: Boolean = true,
+    allowFast: Boolean = false,
+    fastByDefault: Boolean = false,
 ) {
     var checked by remember { mutableStateOf(recycleByDefault) }
-    val toBin = allowRecycle && checked
+    var fast by remember { mutableStateOf(fastByDefault) }
+    val toBin = allowRecycle && checked && !fast
     ExpressiveDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.common_delete),
@@ -179,6 +182,26 @@ fun DeleteDialog(
                         Text(stringResource(R.string.explorer_move_to_bin_option), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
+                if (allowFast) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(value = fast, onValueChange = { fast = it })
+                            .padding(top = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(checked = fast, onCheckedChange = null)
+                        Text(stringResource(R.string.explorer_fast_delete_option), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    if (fast) {
+                        Text(
+                            stringResource(R.string.explorer_fast_delete_warning),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
                 if (!toBin) {
                     Text(
                         stringResource(R.string.explorer_delete_warning),
@@ -190,7 +213,7 @@ fun DeleteDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(toBin) }) {
+            TextButton(onClick = { onConfirm(toBin, allowFast && fast) }) {
                 Text(
                     stringResource(if (toBin) R.string.explorer_move_to_bin else R.string.common_delete),
                     color = if (toBin) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,

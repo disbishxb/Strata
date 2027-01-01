@@ -704,6 +704,7 @@ fun AccessPage(
     LaunchedEffect(Unit) { ShizukuManager.refresh() }
 
     var requestingRoot by remember { mutableStateOf(false) }
+    var editSuCommand by remember { mutableStateOf(false) }
     var requestingShizuku by remember { mutableStateOf(false) }
     var requestingDhizuku by remember { mutableStateOf(false) }
 
@@ -766,6 +767,32 @@ fun AccessPage(
                 },
                 icon = Icons.Rounded.Shield,
                 tint = Tint.ERROR,
+            )
+            link(
+                tr(R.string.settings_root_su_command),
+                summary = settings.rootSuCommand,
+                icon = Icons.Rounded.Terminal,
+                onClick = { editSuCommand = true },
+            )
+        }
+
+        if (editSuCommand) {
+            TextSettingDialog(
+                title = tr(R.string.settings_root_su_command),
+                initial = settings.rootSuCommand,
+                hint = tr(R.string.settings_root_su_command_hint),
+                onConfirm = { value ->
+                    editSuCommand = false
+                    val normalized = value.trim().ifEmpty { "su" }
+                    act.run { setRootSuCommand(normalized) }
+                    RootManager.setSuCommand(normalized)
+                    RootManager.reset()
+                    if (settings.rootAccess) scope.launch {
+                        val granted = RootManager.request()
+                        if (!granted) act.run { setRootAccess(false) }
+                    }
+                },
+                onDismiss = { editSuCommand = false },
             )
         }
 

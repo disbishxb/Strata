@@ -706,4 +706,6 @@
     <string name="api_request_countdown">Осталось %1$d с · без ответа доступ будет запрещён</string>
     <string name="api_perm_background_popup">Фоновое всплывающее окно</string>
     <string name="api_perm_background_popup_note">Некоторые китайские ROM требуют отдельного разрешения для показа окна авторизации поверх других приложений. Этот пункт показывается только на устройствах, где он нужен.</string>
+    <string name="settings_root_su_command">Команда su</string>
+    <string name="settings_root_su_command_hint">Команда для получения root, например su или /data/adb/ksu/bin/su</string>
 </resources>

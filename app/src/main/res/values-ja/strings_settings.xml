@@ -676,4 +676,6 @@
     <string name="api_request_countdown">残り %1$d 秒 · 応答がない場合は拒否されます</string>
     <string name="api_perm_background_popup">バックグラウンドポップアップ</string>
     <string name="api_perm_background_popup_note">一部の中国向け ROM では他のアプリの上に認可ダイアログを表示するための個別許可が必要です。必要な端末にのみ表示されます。</string>
+    <string name="settings_root_su_command">su コマンド</string>
+    <string name="settings_root_su_command_hint">root 取得に使うコマンド（例: su / /data/adb/ksu/bin/su）</string>
 </resources>

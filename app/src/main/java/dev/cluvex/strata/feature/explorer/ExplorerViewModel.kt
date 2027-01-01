@@ -772,7 +772,7 @@ class ExplorerViewModel(
         }.onFailure { postMessage(tr(R.string.explorer_base64_invalid)) }
     }
 
-    fun deleteSelection(pane: Pane, toRecycleBin: Boolean) {
+    fun deleteSelection(pane: Pane, toRecycleBin: Boolean, fast: Boolean = false) {
         val items = selectedItems(pane)
         if (items.isEmpty()) return
         val ps = _state.value.pane(pane)
@@ -783,10 +783,10 @@ class ExplorerViewModel(
             }
             return
         }
-        val useBin = toRecycleBin && canRecycle(pane)
+        val useBin = toRecycleBin && !fast && canRecycle(pane)
         runTask(tr(if (useBin) R.string.explorer_task_to_bin else R.string.explorer_task_deleting), {
             if (useBin) recycleBin.moveToTrash(items) else FileOperations.delete(items, access(ps.path, write = true, viaRoot = ps.viaRoot))
-        }, sound = UiSound.TRASH, cancellable = !useBin) {
+        }, sound = UiSound.TRASH, cancellable = !useBin && !fast) {
             clearSelection(pane)
             refreshAll()
         }

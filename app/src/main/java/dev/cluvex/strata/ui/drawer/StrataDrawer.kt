@@ -59,6 +59,8 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.FontDownload
+import androidx.compose.material.icons.rounded.AppShortcut
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Image
@@ -141,6 +143,8 @@ class DrawerActions(
     val onVault: () -> Unit = {},
     val onCommandRunner: () -> Unit = {},
     val onDrawerBox: () -> Unit = {},
+    val onFonts: () -> Unit = {},
+    val onShortcutManager: () -> Unit = {},
     val onPluginMenu: (PluginMenu) -> Unit = {},
 )
 
@@ -256,7 +260,10 @@ fun StrataDrawerContent(
         )
 
         SectionTitle(stringResource(R.string.common_tools), Modifier.stagger())
-        val released = drawerBox.filter { !it.stowed && !PluginRuntime.isDrawerHidden(it.component.name) }
+        val releasedAll = drawerBox.filter { !it.stowed && !PluginRuntime.isDrawerHidden(it.component.name) }
+        val released = releasedAll.filterNot { it.component == DrawerComponent.FONTS || it.component == DrawerComponent.DRAWER_BOX } +
+            releasedAll.filter { it.component == DrawerComponent.FONTS } +
+            releasedAll.filter { it.component == DrawerComponent.DRAWER_BOX }
         if (released.isNotEmpty()) {
             val links = released.map { entry ->
                 when (entry.component) {
@@ -268,6 +275,8 @@ fun StrataDrawerContent(
                     DrawerComponent.PLUGINS -> DrawerLink(stringResource(R.string.plugin_title), Icons.Rounded.Extension, actions.onPlugins)
                     DrawerComponent.GRAMMAR -> DrawerLink(stringResource(R.string.grammar_title), Icons.Rounded.Style, actions.onGrammar)
                     DrawerComponent.DRAWER_BOX -> DrawerLink(stringResource(R.string.drawer_box), Icons.Rounded.Inbox, actions.onDrawerBox)
+                    DrawerComponent.FONTS -> DrawerLink(stringResource(R.string.fonts_title), Icons.Rounded.FontDownload, actions.onFonts)
+                    DrawerComponent.SHORTCUTS -> DrawerLink(stringResource(R.string.shortcuts_manager_title), Icons.Rounded.AppShortcut, actions.onShortcutManager)
                 }
             }
             DrawerGroup(links, MaterialShapes.Cookie9Sided, Modifier.stagger())

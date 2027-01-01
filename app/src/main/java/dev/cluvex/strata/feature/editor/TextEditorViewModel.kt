@@ -21,6 +21,7 @@ import dev.cluvex.strata.core.text.TextFormat
 import dev.cluvex.strata.core.text.TextPage
 import dev.cluvex.strata.core.text.TextPager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,6 +86,10 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
     }
     private val tracker = EditTracker()
     private var userReadOnly = false
+
+    fun release() {
+        viewModelScope.cancel()
+    }
 
     fun takeText(): String? = pendingText.also { pendingText = null }
 
@@ -481,17 +486,17 @@ class TextEditorViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val MAX_BYTES = 20L * 1024 * 1024
 
-        const val PAGED_THRESHOLD = 1L * 1024 * 1024
-
-        private const val LONG_LINE_MIN_SIZE = 128L * 1024
-        private const val LONG_LINE = 32 * 1024
+        /**
+         * MT pages text once a file exceeds 20,000,000 characters. The byte
+         * threshold uses the same number so ordinary files stay in one page.
+         */
+        const val PAGED_THRESHOLD = 20_000_000L
 
         private const val SAMPLE_BYTES = 1 shl 20
 
         internal fun shouldPage(path: String, size: Long, head: ByteArray): Boolean {
             if (File(path).name == "resources.arsc" || BinaryResources.isBinaryXml(head) || BinaryResources.isResourceTable(head)) return false
-            if (size > PAGED_THRESHOLD) return true
-            return size > LONG_LINE_MIN_SIZE && longestLine(head) > LONG_LINE
+            return size > PAGED_THRESHOLD
         }
 
         internal fun longestLine(bytes: ByteArray): Int {

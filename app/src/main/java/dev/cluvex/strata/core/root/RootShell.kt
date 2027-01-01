@@ -30,7 +30,7 @@ object RootShell {
             if (!result.isSuccess) null else result.out.joinToString("\n")
         }.onFailure { Log.w(TAG, "RootShell libsu failed path=$path", it) }.getOrNull()
             ?: runCatching {
-                val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
+                val process = RootManager.suProcess(script)
                 val bytes = process.inputStream.use { it.readBytes() }
                 val code = process.waitFor()
                 Log.i(TAG, "RootShell su path=$path code=$code bytes=${bytes.size}")

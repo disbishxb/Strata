@@ -198,4 +198,11 @@
     <string name="compare_same_size">Same size, different contents.</string>
     <string name="compare_size_change">%1$s → %2$s</string>
     <string name="compare_failed">Couldn\'t compare the files</string>
+    <string name="editor_open_files">Open files</string>
+    <string name="editor_open_file">Open another file</string>
+    <string name="editor_keep">Keep in editor</string>
+    <string name="editor_minimize">Minimize</string>
+    <string name="editor_no_open_files">No files open</string>
+    <string name="editor_close_discard">Close the file and discard its unsaved changes?</string>
+    <string name="editor_title">Text editor</string>
 </resources>

@@ -131,6 +131,7 @@ import dev.cluvex.strata.feature.compare.CompareScreen
 import dev.cluvex.strata.feature.dex.DexScreen
 import dev.cluvex.strata.feature.db.DbEditorScreen
 import dev.cluvex.strata.feature.drawerbox.DrawerBoxScreen
+import dev.cluvex.strata.feature.editor.EditorWorkspace
 import dev.cluvex.strata.feature.editor.TextEditorScreen
 import dev.cluvex.strata.feature.explorer.ExplorerScreen
 import dev.cluvex.strata.feature.explorer.ExplorerViewModel
@@ -143,7 +144,9 @@ import dev.cluvex.strata.feature.plugin.PluginScreenHost
 import dev.cluvex.strata.feature.plugin.pluginSignerLabel
 import dev.cluvex.strata.feature.markdown.HtmlPreviewScreen
 import dev.cluvex.strata.feature.markdown.MarkdownScreen
+import dev.cluvex.strata.feature.media.AudioTagsScreen
 import dev.cluvex.strata.feature.media.FontViewerScreen
+import dev.cluvex.strata.feature.media.FontsScreen
 import dev.cluvex.strata.feature.pdf.PdfReaderScreen
 import dev.cluvex.strata.feature.pdf.ReaderSource
 import dev.cluvex.strata.feature.media.ImageViewerScreen
@@ -154,6 +157,7 @@ import dev.cluvex.strata.feature.open.OpenWithDialog
 import dev.cluvex.strata.feature.remote.RemoteScreen
 import dev.cluvex.strata.feature.search.SearchScreen
 import dev.cluvex.strata.feature.settings.SettingsPage
+import dev.cluvex.strata.feature.shortcuts.ShortcutsScreen
 import dev.cluvex.strata.feature.settings.SettingsScreen
 import dev.cluvex.strata.feature.settings.ToolbarTab
 import dev.cluvex.strata.feature.share.ShareScreen
@@ -178,6 +182,7 @@ import dev.cluvex.strata.plugin.api.PluginFile
 import dev.cluvex.strata.plugin.api.PluginPickMode
 import dev.cluvex.strata.plugin.api.PluginPickResult
 import dev.cluvex.strata.feature.picker.PickerActivity
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
 import dev.cluvex.strata.feature.picker.PickerResult
 import androidx.core.content.FileProvider
 import android.os.Bundle
@@ -217,6 +222,7 @@ sealed interface Route {
     data class Image(val item: FileItem) : Route
     data class Video(val item: FileItem) : Route
     data class Font(val item: FileItem) : Route
+    data class AudioTags(val item: FileItem) : Route
     data class Pdf(val path: String?, val uri: String?, val external: Boolean = false) : Route
     data object Apps : Route
     data object Remote : Route
@@ -225,6 +231,8 @@ sealed interface Route {
     data object SigningKeys : Route
     data object Plugins : Route
     data object Grammar : Route
+    data object Fonts : Route
+    data object Shortcuts : Route
     data object Share : Route
     data object CommandRunner : Route
     data object DrawerBox : Route
@@ -270,6 +278,8 @@ fun AppShell(
     settingsRepo: SettingsRepository,
     startPath: String? = null,
     startPathOther: String? = null,
+    shortcutPath: String? = null,
+    shortcutAction: String? = null,
     incoming: ReaderSource? = null,
     incomingFile: Uri? = null,
     incomingMode: IncomingMode = IncomingMode.LOCATE,
@@ -300,6 +310,9 @@ fun AppShell(
     var visitedOtherRoute by remember { mutableStateOf(false) }
     var openDialog by remember { mutableStateOf<OpenDialog?>(null) }
     var treeBookmarkPick by remember { mutableStateOf<Bookmark?>(null) }
+    val editorPicker = rememberStrataPicker { result ->
+        result.paths.firstOrNull()?.let { path -> stack.push(Route.Editor(path)) }
+    }
     val treeBookmarkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         val pending = treeBookmarkPick
         treeBookmarkPick = null
@@ -546,6 +559,18 @@ fun AppShell(
             openResolved(item, userDefault)
             return
         }
+        if (item.extension.equals(dev.cluvex.strata.core.text.UrlShortcut.EXTENSION, ignoreCase = true)) {
+            scope.launch {
+                val url = dev.cluvex.strata.core.text.UrlShortcut.resolve(item)
+                if (url != null) {
+                    IntentUtils.shareText(context, url, item.name)
+                } else {
+                    message(context.getString(R.string.url_shortcut_empty, item.name))
+                    openResolved(item, OpenResolver.resolve(item, settings.openDefaults))
+                }
+            }
+            return
+        }
         val owner = PluginRuntime.openFor(item.extension)
         if (owner != null) {
             val handled = PluginActionExecutor.open(
@@ -596,6 +621,38 @@ fun AppShell(
             return
         }
         openResolved(item, OpenResolver.resolve(item, settings.openDefaults))
+    }
+
+    LaunchedEffect(shortcutPath, shortcutAction) {
+        val target = shortcutPath ?: return@LaunchedEffect
+        val file = File(target)
+        val action = shortcutAction ?: dev.cluvex.strata.core.util.Shortcuts.ACTION_OPEN
+        val item = FileItem.of(file)
+        when {
+            file.isFile && action == dev.cluvex.strata.core.util.Shortcuts.ACTION_TEXT -> {
+                vm.showInFolder(vm.state.value.active, file.parent ?: "/", file.name)
+                stack.clear()
+                openWith(item, Opener.TEXT_EDITOR)
+            }
+            file.isFile && action == dev.cluvex.strata.core.util.Shortcuts.ACTION_HEX -> {
+                vm.showInFolder(vm.state.value.active, file.parent ?: "/", file.name)
+                stack.clear()
+                openWith(item, Opener.HEX_EDITOR)
+            }
+            action == dev.cluvex.strata.core.util.Shortcuts.ACTION_LOCATE -> {
+                vm.showInFolder(vm.state.value.active, file.parent ?: "/", file.name)
+                stack.clear()
+            }
+            file.isDirectory -> {
+                stack.clear()
+                vm.openPath(vm.state.value.active, target)
+            }
+            file.isFile -> {
+                vm.showInFolder(vm.state.value.active, file.parent ?: "/", file.name)
+                stack.clear()
+                openFile(item)
+            }
+        }
     }
 
     fun locate(folder: String, reveal: String?) {
@@ -698,7 +755,7 @@ fun AppShell(
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
     BackHandler(
         enabled = route == Route.Settings || route is Route.Customize || route == Route.RecycleBin || route is Route.Search || route is Route.ApkInfo ||
-            route == Route.ColorPicker || route == Route.DrawerBox || route == Route.Grammar,
+            route == Route.ColorPicker || route == Route.DrawerBox || route == Route.Grammar || route == Route.Fonts || route == Route.Shortcuts,
     ) {
         stack.pop()
     }
@@ -756,6 +813,8 @@ fun AppShell(
                         onSigningKeys = { push(Route.SigningKeys) },
                         onPlugins = { push(Route.Plugins) },
                         onGrammar = { push(Route.Grammar) },
+                        onFonts = { push(Route.Fonts) },
+                        onShortcutManager = { push(Route.Shortcuts) },
                         onVault = {
                             vm.openVault()
                             scope.launch { drawerState.close() }
@@ -781,6 +840,14 @@ fun AppShell(
                     onCompare = { a, b -> stack.push(Route.Compare(a.path, b.path)) },
                     onOpenSearch = { stack.push(Route.Search(it)) },
                     onOpenFfmpeg = { paths -> if (paths.isNotEmpty()) stack.push(Route.Ffmpeg(paths)) },
+                    onOpenAudioTags = { item -> stack.push(Route.AudioTags(item)) },
+                    onOpenEditor = {
+                        val session = EditorWorkspace.sessions.firstOrNull { !it.minimized }
+                            ?: EditorWorkspace.sessions.firstOrNull()
+                        if (session != null) stack.push(Route.Editor(session.path))
+                        else editorPicker.open("*/*", root)
+                    },
+                    onOpenShortcuts = { stack.push(Route.Shortcuts) },
                     onOpenDrawer = { scope.launch { drawerState.open() } },
                     onCustomize = { tab -> stack.push(Route.Customize(tab)) },
                     drawerOpen = drawerState.isOpen || route != Route.Files,
@@ -1108,11 +1175,12 @@ private fun Screen(
                 rootEnabled = settings.rootAccess,
                 prefs = settings.editor,
                 onPrefs = { p -> s.launch { settingsRepo.setEditorPrefs(p) } },
-                onOpenHex = { actions.replace(Route.Hex(r.path)) },
-                onPreview = when (File(r.path).extension.lowercase()) {
-                    in OpenResolver.markdown -> { { actions.push(Route.Markdown(r.path)) } }
-                    in OpenResolver.html -> { { actions.push(Route.HtmlPreview(r.path)) } }
-                    else -> null
+                onOpenHex = { path -> actions.replace(Route.Hex(path)) },
+                onPreview = { path ->
+                    when (File(path).extension.lowercase()) {
+                        in OpenResolver.markdown -> actions.push(Route.Markdown(path))
+                        in OpenResolver.html -> actions.push(Route.HtmlPreview(path))
+                    }
                 },
             )
         }
@@ -1177,6 +1245,7 @@ private fun Screen(
         )
         is Route.Video -> VideoPlayerScreen(item = r.item, showHidden = settings.showHidden, onBack = actions.pop)
         is Route.Font -> FontViewerScreen(item = r.item, onBack = actions.pop)
+        is Route.AudioTags -> AudioTagsScreen(item = r.item, rootEnabled = settings.rootAccess, onBack = actions.pop)
         is Route.Pdf -> PdfReaderScreen(
             source = ReaderSource(r.path, r.uri),
             rootEnabled = settings.rootAccess,
@@ -1255,6 +1324,16 @@ private fun Screen(
             onBack = actions.pop,
         )
         Route.Grammar -> GrammarPage(onBack = actions.pop)
+        Route.Fonts -> {
+            val s = rememberCoroutineScope()
+            FontsScreen(
+                activeFont = settings.activeFont,
+                onActiveFont = { name -> s.launch { settingsRepo.setActiveFont(name) } },
+                onBack = actions.pop,
+                onOpen = { actions.push(Route.Font(it)) },
+            )
+        }
+        Route.Shortcuts -> ShortcutsScreen(onBack = actions.pop)
         Route.DrawerBox -> {
             val s2 = rememberCoroutineScope()
             DrawerBoxScreen(
@@ -1269,6 +1348,8 @@ private fun Screen(
                         DrawerComponent.PLUGINS -> actions.push(Route.Plugins)
                         DrawerComponent.GRAMMAR -> actions.push(Route.Grammar)
                         DrawerComponent.DRAWER_BOX -> actions.push(Route.DrawerBox)
+                        DrawerComponent.FONTS -> actions.push(Route.Fonts)
+                        DrawerComponent.SHORTCUTS -> actions.push(Route.Shortcuts)
                     }
                 },
                 onRelease = { component -> s2.launch { settingsRepo.toggleDrawerComponent(component, false) } },

@@ -341,4 +341,6 @@
     <string name="explorer_task_hide">Скрыть в фоне</string>
     <string name="explorer_task_panel_empty">Нет фоновых задач</string>
     <string name="explorer_task_show">Показать</string>
+    <string name="explorer_fast_delete_option">Использовать скоростной режим</string>
+    <string name="explorer_fast_delete_warning">Скоростной режим не использует корзину, не обновляет медиатеку сразу и не может быть отменён.</string>
 </resources>

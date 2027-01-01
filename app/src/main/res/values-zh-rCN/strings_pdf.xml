@@ -128,4 +128,12 @@
     <string name="media_font_otc">OpenType 字体集（CFF）</string>
     <string name="media_channel_name">媒体播放</string>
     <string name="media_notification_video">正在播放视频</string>
+    <string name="media_lyrics">歌词</string>
+    <string name="media_lyrics_empty">暂无歌词</string>
+    <string name="media_lyrics_hint">可将同名 .lrc 文件放在歌曲所在目录，或在音频文件中内嵌歌词。</string>
+    <string name="media_lyrics_back_to_current">回到当前</string>
+    <string name="media_font_preset_latin">英文</string>
+    <string name="media_font_preset_chinese">中文</string>
+    <string name="media_font_preset_digits">数字</string>
+    <string name="media_font_preset_symbols">符号</string>
 </resources>

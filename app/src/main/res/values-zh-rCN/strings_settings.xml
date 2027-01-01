@@ -677,4 +677,6 @@
     <string name="api_request_countdown">剩余 %1$d 秒 · 未回应不会授权</string>
     <string name="api_perm_background_popup">后台弹出界面</string>
     <string name="api_perm_background_popup_note">部分国产 ROM 需要单独授权后才能在其它应用上方显示授权弹窗，此选项仅在需要的机型上显示。</string>
+    <string name="settings_root_su_command">su 命令</string>
+    <string name="settings_root_su_command_hint">用于获取 root 的命令，例如 su 或 /data/adb/ksu/bin/su</string>
 </resources>

@@ -1,6 +1,7 @@
 package dev.cluvex.strata.feature.editor
 
 import dev.cluvex.strata.core.i18n.separator
+import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -8,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -44,6 +46,14 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Minimize
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -83,6 +93,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +111,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
@@ -116,6 +129,7 @@ import dev.cluvex.strata.core.sound.UiSound
 import dev.cluvex.strata.core.termux.TermuxLanguages
 import dev.cluvex.strata.core.text.EditorLanguage
 import dev.cluvex.strata.core.text.mtsx.MtsxCatalog
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
 import dev.cluvex.strata.core.text.EncodingChoice
 import dev.cluvex.strata.core.text.LineEnding
 import dev.cluvex.strata.core.text.TextEncoding
@@ -129,6 +143,7 @@ import dev.cluvex.strata.ui.expressive.HeroShapes
 import io.github.rosemoe.sora.lang.EmptyLanguage
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry
 import java.nio.charset.Charset
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.app.Activity
@@ -172,17 +187,27 @@ fun TextEditorScreen(
     rootEnabled: Boolean = false,
     prefs: EditorPrefs = EditorPrefs(),
     onPrefs: (EditorPrefs) -> Unit = {},
-    onOpenHex: () -> Unit = {},
-    onPreview: (() -> Unit)? = null,
+    onOpenHex: (String) -> Unit = {},
+    onPreview: ((String) -> Unit)? = null,
     textApps: (() -> List<TextApp>)? = null,
-    vm: TextEditorViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    val app = context.applicationContext as Application
+    var activePath by rememberSaveable { mutableStateOf(path) }
+    val session = remember(activePath) { EditorWorkspace.open(app, activePath) }
+    val vm = session.vm
+    val latestSession by rememberUpdatedState(session)
+    val filesDrawer = rememberDrawerState(DrawerValue.Closed)
+    var closeTarget by remember { mutableStateOf<EditorWorkspace.Session?>(null) }
     fun hideKeyboard() {
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         imm?.hideSoftInputFromWindow((context as? Activity)?.window?.decorView?.windowToken, 0)
     }
     val state by vm.state.collectAsStateWithLifecycle()
+    val previewable = remember(activePath) {
+        val ext = File(activePath).extension.lowercase()
+        ext in dev.cluvex.strata.core.open.OpenResolver.markdown || ext in dev.cluvex.strata.core.open.OpenResolver.html
+    }
     val controller = remember { EditorController() }
     val snackbar = remember { SnackbarHostState() }
     var dialog by remember { mutableStateOf<EditorDialog>(EditorDialog.None) }
@@ -193,8 +218,11 @@ fun TextEditorScreen(
     val termux: TermuxViewModel = viewModel()
     val colors = MaterialTheme.colorScheme
 
-    LaunchedEffect(path) { vm.load(path, rootEnabled) }
-    LifecycleResumeEffect(path) {
+    LaunchedEffect(activePath) {
+        session.minimized = false
+        vm.load(activePath, rootEnabled)
+    }
+    LifecycleResumeEffect(activePath) {
         vm.checkExternalChange()
         onPauseOrDispose { }
     }
@@ -209,25 +237,43 @@ fun TextEditorScreen(
         if (r.resultCode != Activity.RESULT_OK || out == null || out == sel.text || state.readOnly) return@rememberLauncherForActivityResult
         if (!controller.replaceSelection(sel, out)) scope.launch { snackbar.showSnackbar(tr(R.string.editor_process_text_changed)) }
     }
-    controller.onEdited = { vm.onTextChanged(controller.length(), controller::text) }
+    controller.onEdited = {
+        val text = controller.text()
+        session.text = text
+        vm.onTextChanged(controller.length(), controller::text)
+    }
     fun save(then: () -> Unit = {}) = vm.save(controller.text()) {
         if (controller.editor != null && !vm.state.value.paged) vm.onTextChanged(controller.length(), controller::text)
         then()
     }
 
-    LaunchedEffect(state.loadSeq, controller.editor) {
+    LaunchedEffect(state, controller.editor) {
         if (controller.editor == null) return@LaunchedEffect
         val text = vm.takeText() ?: return@LaunchedEffect
+        session.text = text
         onMain {
             controller.setText(text)
             controller.setLineEnding(state.lineEnding)
             state.jumpLine?.let { controller.gotoLine(it); vm.consumeJump() }
         }
     }
+    LaunchedEffect(activePath, controller.editor) {
+        if (controller.editor == null) return@LaunchedEffect
+        val text = vm.takeText() ?: session.text ?: return@LaunchedEffect
+        session.text = text
+        onMain {
+            controller.setText(text)
+            controller.setLineEnding(state.lineEnding)
+        }
+    }
     DisposableEffect(Unit) {
         onDispose {
             hideKeyboard()
-            vm.stash(controller.text())
+            val current = if (controller.editor != null) controller.text() else latestSession.text
+            if (current != null) {
+                latestSession.text = current
+                latestSession.vm.stash(current)
+            }
         }
     }
     val dark = isDarkBackground(colors.surface)
@@ -259,15 +305,162 @@ fun TextEditorScreen(
     LaunchedEffect(prefs, controller.editor) { onMain { controller.applyOptions(prefs) } }
     LaunchedEffect(state.readOnly, controller.editor) { onMain { controller.setEditable(!state.readOnly) } }
 
+    fun finishLeave() {
+        EditorWorkspace.cleanupTransient()
+        hideKeyboard()
+        onBack()
+    }
     fun leave() {
         when {
             finding -> { finding = false; controller.stopSearch() }
             state.dirty && !state.readOnly -> dialog = EditorDialog.Leave
-            else -> { hideKeyboard(); onBack() }
+            else -> finishLeave()
+        }
+    }
+    fun switchTo(target: String) {
+        if (target == activePath) {
+            scope.launch { filesDrawer.close() }
+            return
+        }
+        if (!vm.state.value.loading) {
+            val current = controller.text()
+            session.text = current
+            vm.stash(current)
+        }
+        activePath = target
+        scope.launch { filesDrawer.close() }
+    }
+    fun minimizeSession(s: EditorWorkspace.Session) {
+        s.minimized = true
+        if (s === session) {
+            if (!vm.state.value.loading) {
+                val current = controller.text()
+                s.text = current
+                vm.stash(current)
+            }
+            val next = EditorWorkspace.sessions.firstOrNull { it !== s && !it.minimized }
+            if (next != null) {
+                activePath = next.path
+                scope.launch { filesDrawer.close() }
+            } else {
+                hideKeyboard()
+                onBack()
+            }
+        }
+    }
+    fun closeSession(s: EditorWorkspace.Session) {
+        if (s === session) {
+            if (s.vm.state.value.dirty) {
+                closeTarget = s
+                return
+            }
+            EditorWorkspace.close(s)
+            val next = EditorWorkspace.sessions.firstOrNull { !it.minimized } ?: EditorWorkspace.sessions.firstOrNull()
+            if (next != null) {
+                activePath = next.path
+            } else {
+                hideKeyboard()
+                onBack()
+            }
+        } else {
+            if (s.vm.state.value.dirty) {
+                closeTarget = s
+                return
+            }
+            EditorWorkspace.close(s)
+        }
+    }
+    val filePicker = rememberStrataPicker { result ->
+        val paths = result.paths
+        if (paths.isNotEmpty()) {
+            val first = paths.first()
+            paths.drop(1).forEach { EditorWorkspace.open(app, it) }
+            if (!vm.state.value.loading) vm.stash(controller.text())
+            activePath = first
+            scope.launch { filesDrawer.close() }
         }
     }
     BackHandler { leave() }
+    BackHandler(enabled = filesDrawer.isOpen) { scope.launch { filesDrawer.close() } }
 
+    ModalNavigationDrawer(
+        drawerState = filesDrawer,
+        gesturesEnabled = false,
+        drawerContent = {
+            ModalDrawerSheet {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.editor_open_files),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { filePicker.open("*/*", File(activePath).parent) }) {
+                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.editor_open_file))
+                        }
+                        IconButton(onClick = { scope.launch { filesDrawer.close() } }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_close))
+                        }
+                    }
+                    if (EditorWorkspace.sessions.isEmpty()) {
+                        Text(
+                            stringResource(R.string.editor_no_open_files),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                    EditorWorkspace.sessions.forEach { s ->
+                        val sState by s.vm.state.collectAsStateWithLifecycle()
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (s === session) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                                    RoundedCornerShape(14.dp),
+                                )
+                                .clickable { switchTo(s.path) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    (sState.name.ifEmpty { File(s.path).name }) + if (sState.dirty) " ●" else "",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (s === session) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    if (s.minimized) stringResource(R.string.editor_minimize) + " · " + s.path else s.path,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(onClick = { s.keep = !s.keep }) {
+                                Icon(
+                                    Icons.Rounded.PushPin,
+                                    contentDescription = stringResource(R.string.editor_keep),
+                                    tint = if (s.keep) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(onClick = { minimizeSession(s) }) {
+                                Icon(Icons.Rounded.Minimize, contentDescription = stringResource(R.string.editor_minimize))
+                            }
+                            IconButton(onClick = { closeSession(s) }) {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_close))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    ) {
     Scaffold(
         modifier = Modifier.testTag("text-editor"),
         snackbarHost = { SnackbarHost(snackbar) },
@@ -276,6 +469,12 @@ fun TextEditorScreen(
                 navigationIcon = { IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
                 title = {},
                 actions = {
+                    IconButton(
+                        onClick = { scope.launch { filesDrawer.open() } },
+                        modifier = Modifier.testTag("editor-files"),
+                    ) {
+                        Icon(Icons.Rounded.FileOpen, contentDescription = stringResource(R.string.editor_open_files))
+                    }
                     IconButton(onClick = controller::undo, enabled = controller.canUndo && !state.readOnly) {
                         Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.editor_undo))
                     }
@@ -305,8 +504,8 @@ fun TextEditorScreen(
                             onPrefs = onPrefs,
                             onDialog = { menu = false; dialog = it },
                             onReadOnly = { menu = false; vm.setReadOnly(it) },
-                            onReload = { menu = false; vm.load(path, rootEnabled, force = true) },
-                            onOpenHex = { menu = false; onOpenHex() },
+                            onReload = { menu = false; vm.load(activePath, rootEnabled, force = true) },
+                            onOpenHex = { menu = false; onOpenHex(activePath) },
                             onColor = { menu = false; dialog = EditorDialog.PickColor(controller.colorUnderCursor()) },
                             onProcessText = {
                                 menu = false
@@ -317,10 +516,10 @@ fun TextEditorScreen(
                                     else -> dialog = EditorDialog.ProcessText(sel)
                                 }
                             },
-                            onPreview = onPreview?.let { preview ->
+                            onPreview = onPreview?.takeIf { previewable }?.let { preview ->
                                 {
                                     menu = false
-                                    if (state.dirty && !state.readOnly) save { preview() } else preview()
+                                    if (state.dirty && !state.readOnly) save { preview(activePath) } else preview(activePath)
                                 }
                             },
                         )
@@ -377,7 +576,7 @@ fun TextEditorScreen(
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
-                    state.tooLarge -> TooLarge(state.size, onOpenHex)
+                    state.tooLarge -> TooLarge(state.size) { onOpenHex(activePath) }
                     else -> CodeEditorView(
                         controller,
                         Modifier.fillMaxSize().padding(bottom = if (controller.scrollMaxX > 0) 20.dp else 0.dp),
@@ -403,10 +602,11 @@ fun TextEditorScreen(
             }
         }
     }
+    }
 
     if (showRun) {
         RunSheet(
-            path = path,
+            path = activePath,
             onRun = { _, run -> if (state.dirty && !state.readOnly) save { run() } else run() },
             onDismiss = { showRun = false },
             session = termux.session,
@@ -494,7 +694,7 @@ fun TextEditorScreen(
             currentLabel = state.charsetLabel,
             dirty = state.dirty,
             onReopen = { choice ->
-                vm.load(path, rootEnabled, charset = choice.charset, charsetLabel = choice.label)
+                vm.load(activePath, rootEnabled, charset = choice.charset, charsetLabel = choice.label)
                 dialog = EditorDialog.None
             },
             onSaveAs = { choice -> vm.setSaveCharset(choice); dialog = EditorDialog.None },
@@ -554,11 +754,21 @@ fun TextEditorScreen(
             sound = UiSound.ATTENTION,
             text = { Text(stringResource(R.string.editor_save_before_closing, state.name)) },
             confirmButton = {
-                TextButton(onClick = { dialog = EditorDialog.None; hideKeyboard(); save { onBack() } }) { Text(stringResource(R.string.common_save)) }
+                TextButton(onClick = { dialog = EditorDialog.None; save { finishLeave() } }) { Text(stringResource(R.string.common_save)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { dialog = EditorDialog.None; hideKeyboard(); onBack() }) {
+                    TextButton(onClick = {
+                        dialog = EditorDialog.None
+                        if (session.minimized || session.keep) {
+                            vm.load(activePath, rootEnabled, force = true)
+                        } else {
+                            EditorWorkspace.close(session)
+                        }
+                        EditorWorkspace.cleanupTransient()
+                        hideKeyboard()
+                        onBack()
+                    }) {
                         Text(stringResource(R.string.common_discard), color = MaterialTheme.colorScheme.error)
                     }
                     TextButton(onClick = { dialog = EditorDialog.None }) { Text(stringResource(R.string.common_cancel)) }
@@ -567,6 +777,26 @@ fun TextEditorScreen(
         )
     }
 
+    closeTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { closeTarget = null },
+            title = { Text(stringResource(R.string.common_unsaved_changes)) },
+            text = { Text(stringResource(R.string.editor_close_discard)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    closeTarget = null
+                    if (target === session) {
+                        EditorWorkspace.close(target)
+                        val next = EditorWorkspace.sessions.firstOrNull { !it.minimized } ?: EditorWorkspace.sessions.firstOrNull()
+                        if (next != null) activePath = next.path else { hideKeyboard(); onBack() }
+                    } else {
+                        EditorWorkspace.close(target)
+                    }
+                }) { Text(stringResource(R.string.common_discard), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { closeTarget = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
     if (state.externallyModified) {
         AlertDialog(
             onDismissRequest = vm::ignoreExternalChange,
@@ -579,7 +809,7 @@ fun TextEditorScreen(
                     ),
                 )
             },
-            confirmButton = { TextButton(onClick = { vm.load(path, rootEnabled, force = true) }) { Text(stringResource(R.string.editor_reload)) } },
+            confirmButton = { TextButton(onClick = { vm.load(activePath, rootEnabled, force = true) }) { Text(stringResource(R.string.editor_reload)) } },
             dismissButton = { TextButton(onClick = vm::ignoreExternalChange) { Text(stringResource(R.string.editor_keep_mine)) } },
         )
     }

@@ -193,4 +193,6 @@
     <string name="model_sheet_base64">Base64</string>
     <string name="model_selection_ffmpeg" translatable="false">FFmpeg</string>
     <string name="model_sheet_ffmpeg" translatable="false">FFmpeg</string>
+    <string name="model_sheet_audio_tags">编辑标签</string>
+    <string name="model_selection_audio_tags">编辑音频标签</string>
 </resources>

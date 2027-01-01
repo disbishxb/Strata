@@ -109,6 +109,8 @@ class ItemActions(
     val onExportList: () -> Unit = {},
     val onBase64: () -> Unit = {},
     val onFfmpeg: () -> Unit = {},
+    val onAudioTags: () -> Unit = {},
+    val onShortcut: () -> Unit = {},
 )
 
 private class SheetEntry(val icon: ImageVector, @StringRes val label: Int, val onClick: () -> Unit)
@@ -138,6 +140,7 @@ fun ItemActionSheet(
         symlink = item.isSymlink,
         vault = Vault.isVault(item.path),
         media = !item.isDirectory && local && (kind == FileKind.IMAGE || kind == FileKind.VIDEO || kind == FileKind.AUDIO),
+        audio = !item.isDirectory && local && kind == FileKind.AUDIO,
     )
     val encrypted = item.name.endsWith(FileCipher.EXTENSION, ignoreCase = true)
     fun entry(a: SheetAction): SheetEntry = when (a) {
@@ -166,6 +169,8 @@ fun ItemActionSheet(
         SheetAction.EXPORT -> SheetEntry(Icons.Rounded.Description, a.label, actions.onExportList)
         SheetAction.BASE64 -> SheetEntry(a.icon, a.label, actions.onBase64)
         SheetAction.FFMPEG -> SheetEntry(a.icon, a.label, actions.onFfmpeg)
+        SheetAction.AUDIO_TAGS -> SheetEntry(a.icon, a.label, actions.onAudioTags)
+        SheetAction.SHORTCUT -> SheetEntry(a.icon, a.label, actions.onShortcut)
     }
 
     val primary = layout.zones[0].filter { it.available(context) }.map(::entry)

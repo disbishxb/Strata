@@ -190,4 +190,11 @@
     <string name="compare_same_size">大小相同，内容不同。</string>
     <string name="compare_size_change">%1$s → %2$s</string>
     <string name="compare_failed">无法比较文件</string>
+    <string name="editor_open_files">已打开的文件</string>
+    <string name="editor_open_file">打开其他文件</string>
+    <string name="editor_keep">保留在编辑器</string>
+    <string name="editor_minimize">最小化</string>
+    <string name="editor_no_open_files">暂无打开的文件</string>
+    <string name="editor_close_discard">关闭该文件并放弃未保存的修改？</string>
+    <string name="editor_title">文本编辑器</string>
 </resources>

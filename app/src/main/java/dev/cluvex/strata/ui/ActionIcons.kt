@@ -48,6 +48,8 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.rounded.AppShortcut
 import androidx.compose.material.icons.rounded.VideoSettings
 import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material.icons.rounded.Visibility
@@ -103,6 +105,7 @@ val SelectionAction.icon: ImageVector
         SelectionAction.EXPORT -> Icons.Rounded.Description
         SelectionAction.BASE64 -> Icons.Rounded.DataObject
         SelectionAction.FFMPEG -> Icons.Rounded.VideoSettings
+        SelectionAction.AUDIO_TAGS -> Icons.Rounded.Tag
     }
 
 val SheetAction.icon: ImageVector
@@ -132,4 +135,6 @@ val SheetAction.icon: ImageVector
         SheetAction.PROPERTIES -> Icons.Rounded.Info
         SheetAction.BASE64 -> Icons.Rounded.DataObject
         SheetAction.FFMPEG -> Icons.Rounded.VideoSettings
+        SheetAction.AUDIO_TAGS -> Icons.Rounded.Tag
+        SheetAction.SHORTCUT -> Icons.Rounded.AppShortcut
     }

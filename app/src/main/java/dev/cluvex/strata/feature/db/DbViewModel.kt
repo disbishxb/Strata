@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.db.DatabaseEditor
 import dev.cluvex.strata.core.db.DbColumn
+import dev.cluvex.strata.core.db.DbFilterKind
+import dev.cluvex.strata.core.db.DbIndex
+import dev.cluvex.strata.core.db.DbTrigger
 import dev.cluvex.strata.core.db.DbResult
 import dev.cluvex.strata.core.db.DbTableInfo
 import dev.cluvex.strata.core.i18n.tr
@@ -37,14 +40,36 @@ data class DbUiState(
     val message: String? = null,
     val filterColumn: String? = null,
     val filterValue: String = "",
-    val filterExact: Boolean = false,
+    val filterKind: DbFilterKind = DbFilterKind.CONTAINS,
     val totalRows: Int = 0,
+    val indexes: List<DbIndex> = emptyList(),
+    val triggers: List<DbTrigger> = emptyList(),
+    val tableSql: String = "",
+    val sqlTimeMs: Long = 0L,
+    val allIndexes: List<DbIndex> = emptyList(),
+    val allTriggers: List<DbTrigger> = emptyList(),
 )
 
 class DbViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(DbUiState())
     val state: StateFlow<DbUiState> = _state.asStateFlow()
+
+    private data class LoadedDb(
+        val tables: List<DbTableInfo>,
+        val readOnly: Boolean,
+        val indexes: List<DbIndex>,
+        val triggers: List<DbTrigger>,
+    )
+
+    private data class TablePage(
+        val columns: List<DbColumn>,
+        val page: DbResult,
+        val total: Int,
+        val indexes: List<DbIndex>,
+        val triggers: List<DbTrigger>,
+        val sql: String,
+    )
 
     private var database: SQLiteDatabase? = null
     private var cacheFile: File? = null
@@ -110,11 +135,24 @@ class DbViewModel(app: Application) : AndroidViewModel(app) {
                     val db = DatabaseEditor.open(target.path, writable = !readOnly)
                     database = db
                     val tables = DatabaseEditor.tables(db)
-                    tables to readOnly
+                    LoadedDb(
+                        tables = tables,
+                        readOnly = readOnly,
+                        indexes = DatabaseEditor.allIndexes(db),
+                        triggers = DatabaseEditor.allTriggers(db),
+                    )
                 }
             }
-            result.onSuccess { (tables, readOnly) ->
-                _state.update { it.copy(loading = false, tables = tables, readOnly = readOnly) }
+            result.onSuccess { loaded ->
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        tables = loaded.tables,
+                        readOnly = loaded.readOnly,
+                        allIndexes = loaded.indexes,
+                        allTriggers = loaded.triggers,
+                    )
+                }
             }.onFailure { error ->
                 _state.update { it.copy(loading = false, error = error.message ?: tr(R.string.db_open_failed)) }
             }
@@ -131,8 +169,11 @@ class DbViewModel(app: Application) : AndroidViewModel(app) {
                     error = null,
                     filterColumn = null,
                     filterValue = "",
-                    filterExact = false,
+                    filterKind = DbFilterKind.CONTAINS,
                     totalRows = 0,
+                    indexes = emptyList(),
+                    triggers = emptyList(),
+                    tableSql = "",
                 )
             }
             return
@@ -145,20 +186,29 @@ class DbViewModel(app: Application) : AndroidViewModel(app) {
                 error = null,
                 filterColumn = null,
                 filterValue = "",
-                filterExact = false,
+                filterKind = DbFilterKind.CONTAINS,
                 totalRows = 0,
+                indexes = emptyList(),
+                triggers = emptyList(),
+                tableSql = "",
             )
         }
-        queryTable(reset = true, filterColumn = null, filterValue = "", exact = false)
+        queryTable(reset = true, filterColumn = null, filterValue = "", kind = DbFilterKind.CONTAINS)
     }
 
-    fun setFilter(column: String?, value: String, exact: Boolean) {
+    fun setFilter(column: String?, value: String, kind: DbFilterKind) {
         if (_state.value.table == null) return
-        _state.update { it.copy(filterColumn = column, filterValue = value, filterExact = exact) }
-        queryTable(reset = true, filterColumn = column, filterValue = value, exact = exact)
+        _state.update { it.copy(filterColumn = column, filterValue = value, filterKind = kind) }
+        queryTable(reset = true, filterColumn = column, filterValue = value, kind = kind)
     }
 
-    private fun queryTable(reset: Boolean, filterColumn: String?, filterValue: String, exact: Boolean, append: Boolean = false) {
+    fun clearFilter() {
+        if (_state.value.table == null) return
+        _state.update { it.copy(filterColumn = null, filterValue = "", filterKind = DbFilterKind.CONTAINS) }
+        queryTable(reset = true, filterColumn = null, filterValue = "", kind = DbFilterKind.CONTAINS)
+    }
+
+    private fun queryTable(reset: Boolean, filterColumn: String?, filterValue: String, kind: DbFilterKind, append: Boolean = false) {
         val db = database ?: return
         val table = _state.value.table ?: return
         val existingRows = if (append) _state.value.result?.rows.orEmpty() else emptyList()
@@ -175,31 +225,42 @@ class DbViewModel(app: Application) : AndroidViewModel(app) {
                         offset = offset,
                         filterColumn = filterColumn,
                         filterValue = filterValue,
-                        exact = exact,
+                        filterKind = kind,
                         columns = columns,
                     )
                     val total = if (reset) {
-                        DatabaseEditor.countRows(db, table, filterColumn, filterValue, exact, columns)
+                        DatabaseEditor.countRows(db, table, filterColumn, filterValue, kind, columns)
                     } else {
                         _state.value.totalRows
                     }
-                    Triple(columns, page, total)
+                    val info = _state.value.tables.firstOrNull { it.name == table }
+                    TablePage(
+                        columns = columns,
+                        page = page,
+                        total = total,
+                        indexes = DatabaseEditor.indexes(db, table),
+                        triggers = DatabaseEditor.triggers(db, table),
+                        sql = info?.sql.orEmpty(),
+                    )
                 }
             }
-            result.onSuccess { (columns, page, total) ->
+            result.onSuccess { loaded ->
                 _state.update { state ->
                     val merged = if (append) {
                         val base = state.result
-                        if (base == null) page else base.copy(rows = base.rows + page.rows)
+                        if (base == null) loaded.page else base.copy(rows = base.rows + loaded.page.rows)
                     } else {
-                        page
+                        loaded.page
                     }
                     state.copy(
                         loading = false,
                         loadingMore = false,
-                        columns = columns,
+                        columns = loaded.columns,
                         result = merged,
-                        totalRows = total,
+                        totalRows = loaded.total,
+                        indexes = loaded.indexes,
+                        triggers = loaded.triggers,
+                        tableSql = loaded.sql,
                     )
                 }
             }.onFailure { error ->
@@ -218,7 +279,7 @@ class DbViewModel(app: Application) : AndroidViewModel(app) {
         val state = _state.value
         val shown = state.result?.rows?.size ?: 0
         if (state.loading || state.loadingMore || shown >= state.totalRows) return
-        queryTable(reset = false, filterColumn = state.filterColumn, filterValue = state.filterValue, exact = state.filterExact, append = true)
+        queryTable(reset = false, filterColumn = state.filterColumn, filterValue = state.filterValue, kind = state.filterKind, append = true)
     }
 
     fun setSqlMode(enabled: Boolean) = _state.update { it.copy(sqlMode = enabled, error = null, message = null) }
@@ -232,12 +293,14 @@ class DbViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null, message = null) }
             runCatching {
+                val started = System.nanoTime()
                 val result = withContext(Dispatchers.IO) { DatabaseEditor.execute(db, sql) }
                 if (result.columns.isEmpty() && writeBackAccess != null) persistCopiedFile()
-                result
+                val elapsed = (System.nanoTime() - started) / 1_000_000L
+                result to elapsed
             }
-                .onSuccess { result ->
-                    _state.update { it.copy(loading = false, result = result, message = result.message, totalRows = result.rows.size) }
+                .onSuccess { (result, elapsed) ->
+                    _state.update { it.copy(loading = false, result = result, message = result.message, totalRows = result.rows.size, sqlTimeMs = elapsed) }
                 }
                 .onFailure { error ->
                     _state.update { it.copy(loading = false, error = error.message ?: error.javaClass.simpleName) }
@@ -251,7 +314,7 @@ class DbViewModel(app: Application) : AndroidViewModel(app) {
         if (table == null) {
             load(state.path, rootEnabled)
         } else {
-            queryTable(reset = true, filterColumn = state.filterColumn, filterValue = state.filterValue, exact = state.filterExact)
+            queryTable(reset = true, filterColumn = state.filterColumn, filterValue = state.filterValue, kind = state.filterKind)
         }
     }
 

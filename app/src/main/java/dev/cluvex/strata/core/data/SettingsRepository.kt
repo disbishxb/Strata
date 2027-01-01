@@ -101,6 +101,8 @@ data class StrataSettings(
     val trashByDefault: Boolean = true,
     val trashAutoCleanDays: Int = 0,
     val rootAccess: Boolean = false,
+    val rootSuCommand: String = "su",
+    val activeFont: String = "",
     val shizukuAccess: Boolean = false,
     val dhizukuAccess: Boolean = false,
     val uiDensity: UiDensity = UiDensity.DEFAULT,
@@ -202,6 +204,8 @@ class SettingsRepository(private val context: Context) {
         val TRASH_DEFAULT = booleanPreferencesKey("trash_by_default")
         val TRASH_CLEAN_DAYS = intPreferencesKey("trash_auto_clean_days")
         val ROOT_ACCESS = booleanPreferencesKey("root_access")
+        val ROOT_SU_COMMAND = stringPreferencesKey("root_su_command")
+        val ACTIVE_FONT = stringPreferencesKey("active_font")
         val SHIZUKU_ACCESS = booleanPreferencesKey("shizuku_access")
         val DHIZUKU_ACCESS = booleanPreferencesKey("dhizuku_access")
         val UI_DENSITY = stringPreferencesKey("ui_density")
@@ -279,6 +283,8 @@ class SettingsRepository(private val context: Context) {
             ACTION_LAYOUT, LOCK_DELAY, VAULT_LOCK_DELAY, CONTROL_BACKEND, CONTROL_BACKENDS, INSTALL_PRIORITY, DRAWER_BOX, THIRD_PARTY_INSTALLER_PACKAGE,
             UPDATE_CHECK_MIRROR_URL, UPDATE_CHECK_MIRRORS, UPDATE_DOWNLOAD_MIRROR_URL, UPDATE_DOWNLOAD_MIRRORS,
             DROP_ACTION,
+            ROOT_SU_COMMAND,
+            ACTIVE_FONT,
             API_POLICIES,
             API_DEFAULT_POLICY,
         )
@@ -368,6 +374,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setTrashByDefault(value: Boolean) = context.dataStore.edit { it[Keys.TRASH_DEFAULT] = value }
     suspend fun setTrashAutoCleanDays(days: Int) = context.dataStore.edit { it[Keys.TRASH_CLEAN_DAYS] = days }
     suspend fun setRootAccess(value: Boolean) = context.dataStore.edit { it[Keys.ROOT_ACCESS] = value }
+    suspend fun setRootSuCommand(value: String) = context.dataStore.edit { it[Keys.ROOT_SU_COMMAND] = value.trim().ifEmpty { "su" } }
+    suspend fun setActiveFont(value: String) = context.dataStore.edit { it[Keys.ACTIVE_FONT] = value.trim() }
     suspend fun setApiEnabled(value: Boolean) = context.dataStore.edit { it[Keys.API_ENABLED] = value }
     suspend fun setApiPolicy(packageName: String, policy: String?) = context.dataStore.edit { prefs ->
         val map = decodeApiPolicies(prefs[Keys.API_POLICIES]).toMutableMap()
@@ -569,6 +577,8 @@ class SettingsRepository(private val context: Context) {
             trashByDefault = p[Keys.TRASH_DEFAULT] ?: true,
             trashAutoCleanDays = p[Keys.TRASH_CLEAN_DAYS] ?: 0,
             rootAccess = p[Keys.ROOT_ACCESS] ?: false,
+            rootSuCommand = p[Keys.ROOT_SU_COMMAND]?.trim()?.ifEmpty { "su" } ?: "su",
+            activeFont = p[Keys.ACTIVE_FONT]?.trim().orEmpty(),
             shizukuAccess = p[Keys.SHIZUKU_ACCESS] ?: false,
             dhizukuAccess = p[Keys.DHIZUKU_ACCESS] ?: false,
             uiDensity = UiDensity.fromName(p[Keys.UI_DENSITY]),

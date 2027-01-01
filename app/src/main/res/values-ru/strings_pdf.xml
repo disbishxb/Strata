@@ -140,4 +140,12 @@
     <string name="media_font_otc">Коллекция OpenType (CFF)</string>
     <string name="media_channel_name">Воспроизведение медиа</string>
     <string name="media_notification_video">Воспроизведение видео</string>
+    <string name="media_lyrics">Текст песни</string>
+    <string name="media_lyrics_empty">Нет текста песни</string>
+    <string name="media_lyrics_hint">Поместите файл .lrc с тем же именем рядом с песней или встройте текст в аудиофайл.</string>
+    <string name="media_lyrics_back_to_current">К текущей строке</string>
+    <string name="media_font_preset_latin">Латиница</string>
+    <string name="media_font_preset_chinese">Китайский</string>
+    <string name="media_font_preset_digits">Цифры</string>
+    <string name="media_font_preset_symbols">Символы</string>
 </resources>

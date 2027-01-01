@@ -302,4 +302,6 @@
     <string name="explorer_task_hide">隐藏到后台</string>
     <string name="explorer_task_panel_empty">没有后台任务</string>
     <string name="explorer_task_show">显示</string>
+    <string name="explorer_fast_delete_option">使用极速模式</string>
+    <string name="explorer_fast_delete_warning">极速模式不会移入回收站，不会立即更新媒体库，且无法中途取消。</string>
 </resources>

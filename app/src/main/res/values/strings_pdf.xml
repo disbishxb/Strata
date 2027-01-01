@@ -136,4 +136,12 @@
     <string name="media_font_otc">OpenType collection (CFF)</string>
     <string name="media_channel_name">Media playback</string>
     <string name="media_notification_video">Playing video</string>
+    <string name="media_lyrics">Lyrics</string>
+    <string name="media_lyrics_empty">No lyrics</string>
+    <string name="media_lyrics_hint">Place a .lrc file with the same name next to the song, or embed lyrics in the audio file.</string>
+    <string name="media_lyrics_back_to_current">Back to current</string>
+    <string name="media_font_preset_latin">Latin</string>
+    <string name="media_font_preset_chinese">Chinese</string>
+    <string name="media_font_preset_digits">Digits</string>
+    <string name="media_font_preset_symbols">Symbols</string>
 </resources>

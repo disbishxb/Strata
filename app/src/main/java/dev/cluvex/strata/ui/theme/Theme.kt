@@ -18,6 +18,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import java.io.File
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
@@ -38,11 +42,13 @@ import dev.cluvex.strata.core.model.ThemeMode
 import dev.cluvex.strata.core.model.ThemeStyle
 
 val LocalAppearance = staticCompositionLocalOf { AppearancePrefs() }
+val LocalActiveFontFile = staticCompositionLocalOf<String?> { null }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StrataTheme(
     appearance: AppearancePrefs = AppearancePrefs(),
+    activeFont: String = "",
     content: @Composable () -> Unit,
 ) {
     val pluginRevision = dev.cluvex.strata.core.plugin.PluginRuntime.revision
@@ -76,17 +82,29 @@ fun StrataTheme(
     }
     val haptics = LocalHapticFeedback.current
     val shapes = remember(effective.corners) { strataShapes(effective.corners.scale) }
+    val activeFontFile = remember(activeFont) {
+        if (activeFont.isBlank()) null else File(context.filesDir, "fonts/$activeFont").takeIf { it.isFile }
+    }
+    val customFamily = remember(activeFontFile?.absolutePath) {
+        activeFontFile?.let { file -> runCatching { FontFamily(Font(file)) }.getOrNull() }
+    }
+    val typography = remember(customFamily) {
+        if (customFamily != null) StrataTypography.withFontFamily(customFamily) else StrataTypography
+    }
+    val baseTextStyle = LocalTextStyle.current
 
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         motionScheme = motionScheme(effective.motion),
         shapes = shapes,
-        typography = StrataTypography,
+        typography = typography,
     ) {
         CompositionLocalProvider(
             LocalDensity provides scaled,
             LocalHapticFeedback provides if (effective.haptics) haptics else NoHaptics,
             LocalAppearance provides effective,
+            LocalTextStyle provides if (customFamily != null) baseTextStyle.copy(fontFamily = customFamily) else baseTextStyle,
+            LocalActiveFontFile provides activeFontFile?.absolutePath,
             content = content,
         )
     }

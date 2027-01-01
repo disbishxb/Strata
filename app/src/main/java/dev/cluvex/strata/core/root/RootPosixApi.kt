@@ -10,7 +10,7 @@ import java.io.IOException
 
 class RootPosixApi : PosixApi {
 
-    private fun run(command: String): Shell.Result = Shell.cmd(command).exec()
+    private fun run(command: String): Shell.Result = RootManager.execSync(command)
 
     private fun check(result: Shell.Result) {
         if (!result.isSuccess) throw IOException(result.err.firstOrNull() ?: tr(R.string.files_root_command_failed, result.code))

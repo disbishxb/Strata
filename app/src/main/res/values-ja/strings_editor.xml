@@ -193,4 +193,11 @@
     <string name="compare_same_size">同じサイズ、内容は異なります。</string>
     <string name="compare_size_change">%1$s → %2$s</string>
     <string name="compare_failed">ファイルを比較できませんでした</string>
+    <string name="editor_open_files">開いているファイル</string>
+    <string name="editor_open_file">別のファイルを開く</string>
+    <string name="editor_keep">エディターに保持</string>
+    <string name="editor_minimize">最小化</string>
+    <string name="editor_no_open_files">開いているファイルはありません</string>
+    <string name="editor_close_discard">ファイルを閉じて未保存の変更を破棄しますか？</string>
+    <string name="editor_title">テキストエディター</string>
 </resources>

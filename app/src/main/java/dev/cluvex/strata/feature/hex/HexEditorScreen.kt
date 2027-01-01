@@ -1,6 +1,18 @@
 package dev.cluvex.strata.feature.hex
 
 import dev.cluvex.strata.core.i18n.separator
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material.icons.rounded.Minimize
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.FileOpen
+import dev.cluvex.strata.feature.picker.rememberStrataPicker
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -18,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,12 +72,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -72,6 +87,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -80,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import dev.cluvex.strata.R
 import dev.cluvex.strata.core.hex.CopyFormat
 import dev.cluvex.strata.core.hex.HexCodec
@@ -111,13 +128,22 @@ fun HexEditorScreen(
     path: String,
     onBack: () -> Unit,
     rootEnabled: Boolean = false,
-    vm: HexEditorViewModel = viewModel(),
 ) {
-    LaunchedEffect(path) { vm.open(path, rootEnabled) }
+    val context = LocalContext.current
+    var activePath by rememberSaveable { mutableStateOf(path) }
+    val session = remember(activePath) { HexWorkspace.open(activePath) }
+    val vm = session.vm
+    val filesDrawer = rememberDrawerState(DrawerValue.Closed)
+    var closeTarget by remember { mutableStateOf<HexWorkspace.Session?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(activePath) {
+        session.minimized = false
+        vm.open(activePath, rootEnabled)
+    }
     val ui by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val clipboard = rememberTextClipboard()
-    val listState = rememberLazyListState()
+    val listState = remember(activePath) { LazyListState() }
     var menuOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<HexDialog>(HexDialog.None) }
@@ -139,14 +165,58 @@ fun HexEditorScreen(
             .collect { (first, count) -> vm.onViewport(first, count) }
     }
 
+    fun finishLeave() {
+        HexWorkspace.cleanupTransient()
+        onBack()
+    }
     fun leave() {
         if (ui.dirty) {
             dialog = HexDialog.Unsaved
         } else {
-            vm.discard()
-            onBack()
+            finishLeave()
         }
     }
+    fun switchTo(target: String) {
+        if (target != activePath) activePath = target
+        scope.launch { filesDrawer.close() }
+    }
+    fun minimizeSession(s: HexWorkspace.Session) {
+        s.minimized = true
+        if (s === session) {
+            val next = HexWorkspace.sessions.firstOrNull { it !== s && !it.minimized }
+            if (next != null) {
+                activePath = next.path
+                scope.launch { filesDrawer.close() }
+            } else {
+                onBack()
+            }
+        }
+    }
+    fun EditorClose(s: HexWorkspace.Session) {
+        val active = s === session
+        HexWorkspace.close(s)
+        if (active) {
+            val next = HexWorkspace.sessions.firstOrNull { !it.minimized } ?: HexWorkspace.sessions.firstOrNull()
+            if (next != null) activePath = next.path else onBack()
+        }
+    }
+    fun closeSession(s: HexWorkspace.Session) {
+        if (s.vm.state.value.dirty) {
+            closeTarget = s
+            return
+        }
+        EditorClose(s)
+    }
+    val filePicker = rememberStrataPicker { result ->
+        val paths = result.paths
+        if (paths.isNotEmpty()) {
+            val first = paths.first()
+            paths.drop(1).forEach { HexWorkspace.open(it) }
+            activePath = first
+            scope.launch { filesDrawer.close() }
+        }
+    }
+    BackHandler(enabled = filesDrawer.isOpen) { scope.launch { filesDrawer.close() } }
     BackHandler {
         when {
             searchOpen -> searchOpen = false
@@ -156,6 +226,84 @@ fun HexEditorScreen(
         }
     }
 
+    ModalNavigationDrawer(
+        drawerState = filesDrawer,
+        gesturesEnabled = false,
+        drawerContent = {
+            ModalDrawerSheet {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.editor_open_files),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { filePicker.open("*/*", File(activePath).parent) }) {
+                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.editor_open_file))
+                        }
+                        IconButton(onClick = { scope.launch { filesDrawer.close() } }) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_close))
+                        }
+                    }
+                    if (HexWorkspace.sessions.isEmpty()) {
+                        Text(
+                            stringResource(R.string.editor_no_open_files),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                    HexWorkspace.sessions.forEach { s ->
+                        val sState by s.vm.state.collectAsStateWithLifecycle()
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (s === session) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                                    RoundedCornerShape(14.dp),
+                                )
+                                .clickable { switchTo(s.path) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    sState.name.ifEmpty { File(s.path).name } + if (sState.dirty) " ●" else "",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (s === session) FontWeight.SemiBold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    if (s.minimized) stringResource(R.string.editor_minimize) + " · " + s.path else s.path,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(onClick = { s.keep = !s.keep }) {
+                                Icon(
+                                    Icons.Rounded.PushPin,
+                                    contentDescription = stringResource(R.string.editor_keep),
+                                    tint = if (s.keep) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(onClick = { minimizeSession(s) }) {
+                                Icon(Icons.Rounded.Minimize, contentDescription = stringResource(R.string.editor_minimize))
+                            }
+                            IconButton(onClick = { closeSession(s) }) {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_close))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    ) {
     Scaffold(
         modifier = Modifier.testTag("hex-editor"),
         snackbarHost = { SnackbarHost(snackbar) },
@@ -186,6 +334,12 @@ fun HexEditorScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = { scope.launch { filesDrawer.open() } },
+                        modifier = Modifier.testTag("hex-files"),
+                    ) {
+                        Icon(Icons.Rounded.FileOpen, contentDescription = stringResource(R.string.editor_open_files))
+                    }
                     IconButton(onClick = vm::undo, enabled = ui.canUndo) {
                         Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.editor_undo))
                     }
@@ -282,6 +436,7 @@ fun HexEditorScreen(
             }
         }
     }
+    }
 
     when (dialog) {
         HexDialog.None -> Unit
@@ -326,17 +481,42 @@ fun HexEditorScreen(
             confirmButton = {
                 TextButton(onClick = {
                     dialog = HexDialog.None
-                    vm.save { vm.discard(); onBack() }
+                    vm.save { finishLeave() }
                 }) { Text(stringResource(R.string.common_save)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { dialog = HexDialog.None; vm.discard(); onBack() }) {
+                    TextButton(onClick = {
+                        dialog = HexDialog.None
+                        val keepSession = session.minimized || session.keep
+                        if (keepSession) {
+                            vm.discard()
+                            vm.open(activePath, rootEnabled)
+                        } else {
+                            HexWorkspace.close(session)
+                        }
+                        HexWorkspace.cleanupTransient()
+                        onBack()
+                    }) {
                         Text(stringResource(R.string.common_discard), color = MaterialTheme.colorScheme.error)
                     }
                     TextButton(onClick = { dialog = HexDialog.None }) { Text(stringResource(R.string.common_cancel)) }
                 }
             },
+        )
+    }
+    closeTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { closeTarget = null },
+            title = { Text(stringResource(R.string.common_unsaved_changes)) },
+            text = { Text(stringResource(R.string.editor_close_discard)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    closeTarget = null
+                    EditorClose(target)
+                }) { Text(stringResource(R.string.common_discard), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { closeTarget = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }

@@ -10,9 +10,12 @@ import android.view.ViewTreeObserver
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import dev.cluvex.strata.ui.LocalSettings
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.cluvex.strata.core.markdown.MarkdownHtml
 import dev.cluvex.strata.core.root.RootManager
@@ -46,6 +49,12 @@ fun PreviewWebView(
     controller: PreviewController = remember { PreviewController() },
     onHeading: ((Int) -> Unit)? = null,
 ) {
+    val context = LocalContext.current
+    val activeFont = LocalSettings.current.activeFont
+    val latestFont = rememberUpdatedState(activeFont)
+    val fontFile = remember(activeFont) {
+        if (activeFont.isBlank()) null else File(context.filesDir, "fonts/$activeFont").takeIf { it.isFile }
+    }
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -84,12 +93,24 @@ fun PreviewWebView(
                     override fun onPageFinished(view: WebView, url: String?) {
                         super.onPageFinished(view, url)
                         view.evaluateJavascript(FIX_VH_SCRIPT, null)
+                        if (latestFont.value.isNotBlank() &&
+                            File(view.context.filesDir, "fonts/${latestFont.value}").isFile
+                        ) {
+                            view.evaluateJavascript(FONT_STYLE_SCRIPT, null)
+                        }
                     }
 
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                         val url = request.url ?: return null
                         if (request.method != "GET" && request.method != "HEAD") return status(405, "Method Not Allowed")
                         val path = url.path ?: return null
+                        if (url.toString().startsWith("https://strata.preview/_font_/")) {
+                            val name = latestFont.value
+                            if (name.isBlank()) return status(404, "Not Found")
+                            val file = File(view.context.filesDir, "fonts/$name")
+                            val stream = openPreviewFile(file) ?: return status(404, "Not Found")
+                            return WebResourceResponse(mimeOf(file), null, 200, "OK", noStore(), stream)
+                        }
                         if (url.toString().startsWith(MarkdownHtml.ASSET_BASE)) {
                             val name = path.substringAfterLast('/')
                             if (name.isEmpty() || name !in ASSET_NAMES) return status(404, "Not Found")
@@ -120,7 +141,7 @@ fun PreviewWebView(
                     view.loadWhenMeasured { loadUrl(url) }
                 }
             } else if (html != null) {
-                val key = html.hashCode()
+                val key = html.hashCode() * 31 + activeFont.hashCode()
                 if (view.tag != key) {
                     view.tag = key
                     val base = baseDir?.let { root -> fileUrl(if (root.endsWith("/")) root else "$root/") }
@@ -197,6 +218,13 @@ class PreviewController {
  * viewport before the page settled the value collapses, so the layout pins to
  * the top. Re-applying the real window height after load keeps it centred.
  */
+internal const val FONT_STYLE_SCRIPT =
+    "(function(){var id='strata-app-font';if(document.getElementById(id))return;" +
+        "var s=document.createElement('style');s.id=id;" +
+        "s.textContent=\"@font-face{font-family:'StrataAppFont';src:url('https://strata.preview/_font_/active');}" +
+        "html,body,body *{font-family:'StrataAppFont',sans-serif !important;}\";" +
+        "if(document.head)document.head.appendChild(s);})()"
+
 internal const val FIX_VH_SCRIPT =
     "(function(){var h=window.innerHeight;var b=document.body;" +
         "if(!b||h<=0)return;var r=b.getBoundingClientRect();" +

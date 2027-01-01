@@ -315,4 +315,6 @@
     <string name="explorer_task_hide">Hide to background</string>
     <string name="explorer_task_panel_empty">No background tasks</string>
     <string name="explorer_task_show">Show</string>
+    <string name="explorer_fast_delete_option">Use high-speed mode</string>
+    <string name="explorer_fast_delete_warning">High-speed mode skips the recycle bin, does not update the media library immediately, and cannot be canceled midway.</string>
 </resources>

@@ -77,7 +77,7 @@ class PickerActivity : FragmentActivity() {
 
         setContent {
             val settings by settingsFlow.collectAsStateWithLifecycle(initialValue = initial)
-            StrataTheme(appearance = settings.appearance) {
+            StrataTheme(appearance = settings.appearance, activeFont = settings.activeFont) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     CompositionLocalProvider(
                         LocalUiDensity provides settings.uiDensity,

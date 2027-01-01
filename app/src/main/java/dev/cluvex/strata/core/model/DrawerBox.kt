@@ -12,6 +12,8 @@ enum class DrawerComponent(@StringRes val label: Int) {
     SIGNING_KEYS(R.string.keys_title),
     PLUGINS(R.string.plugin_title),
     GRAMMAR(R.string.grammar_title),
+    FONTS(R.string.fonts_title),
+    SHORTCUTS(R.string.shortcuts_manager_title),
     DRAWER_BOX(R.string.drawer_box),
 }
 

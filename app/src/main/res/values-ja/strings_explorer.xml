@@ -302,4 +302,6 @@
     <string name="explorer_task_hide">バックグラウンドに隠す</string>
     <string name="explorer_task_panel_empty">バックグラウンドタスクはありません</string>
     <string name="explorer_task_show">表示</string>
+    <string name="explorer_fast_delete_option">高速モードを使用</string>
+    <string name="explorer_fast_delete_warning">高速モードはごみ箱を使わず、メディアライブラリを即時更新せず、途中でキャンセルできません。</string>
 </resources>

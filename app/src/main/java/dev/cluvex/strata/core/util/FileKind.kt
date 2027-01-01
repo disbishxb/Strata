@@ -13,6 +13,8 @@ import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DeveloperBoard
+import androidx.compose.material.icons.rounded.TextFormat
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderZip
@@ -29,7 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import dev.cluvex.strata.core.model.FileItem
 
 enum class FileKind {
-    FOLDER, IMAGE, VIDEO, AUDIO, ARCHIVE, APK, DB, CODE, SHELL, PYTHON, TEXT, JSON, PDF, FONT, DOCUMENT, CHM, ENCRYPTED, BINARY, PLUGIN, SIGNING_KEY;
+    FOLDER, IMAGE, VIDEO, AUDIO, ARCHIVE, APK, DEX, DB, CODE, SHELL, PYTHON, TEXT, JSON, PDF, FONT, DOCUMENT, CHM, ENCRYPTED, BINARY, PLUGIN, SIGNING_KEY;
 
     val icon: ImageVector
 
@@ -40,6 +42,7 @@ enum class FileKind {
             AUDIO -> Icons.Rounded.Audiotrack
             ARCHIVE -> Icons.Rounded.FolderZip
             APK -> Icons.Rounded.Android
+            DEX -> Icons.Rounded.DeveloperBoard
             DB -> Icons.Rounded.Storage
             CODE -> Icons.Rounded.Code
             SHELL -> Icons.Rounded.Terminal
@@ -65,6 +68,7 @@ enum class FileKind {
             AUDIO -> R.string.model_open_as_audio
             ARCHIVE -> R.string.files_kind_archive
             APK -> R.string.files_kind_apk
+            DEX -> R.string.model_opener_dex
             DB -> R.string.files_kind_db
             CODE -> R.string.files_kind_code
             SHELL -> R.string.files_kind_code
@@ -84,6 +88,7 @@ enum class FileKind {
 
 val customFileIcons = mutableMapOf<String, ImageVector>(
     "url" to Icons.Rounded.Public,
+    "ttf" to Icons.Rounded.TextFormat,
 )
 
 object FileKinds {
@@ -133,6 +138,7 @@ object FileKinds {
             item.name.endsWith(".apk.1", ignoreCase = true) -> FileKind.APK
             ext == "apk" -> FileKind.APK
             ext == "strp" -> FileKind.PLUGIN
+            ext == "dex" || ext == "odex" -> FileKind.DEX
             ext == "db" || ext == "sqlite" || ext == "sqlite3" || ext == "db3" -> FileKind.DB
             ext == "json" || ext == "json5" || ext == "jsonl" || ext == "hjson" -> FileKind.JSON
             ext == "pdf" -> FileKind.PDF
