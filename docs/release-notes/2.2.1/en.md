@@ -9,7 +9,7 @@ Strata is a free, open-source Android file manager for power users: multi-pane b
 
 ## Improvements
 
-- Plugin menu entries close the drawer before opening plugin pages, and drawer swipe gestures remain available on plugin pages so the sidebar no longer covers the plugin UI.
+- Plugin menu entries close the drawer before opening plugin pages, and drawer swipe gestures are disabled on plugin pages so the sidebar no longer covers the plugin UI.
 - The build workflow is triggered only by pushes, and experimental Gradle project-option warnings are suppressed.
 
 ## Requirements

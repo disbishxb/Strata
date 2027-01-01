@@ -711,8 +711,7 @@ fun AppShell(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = (route == Route.Files || route == Route.Plugins || route is Route.PluginScreen) &&
-            !transferActive && !explorerSidePanel,
+        gesturesEnabled = route == Route.Files && !transferActive && !explorerSidePanel,
         drawerContent = {
             ModalDrawerSheet(
                 drawerShape = RoundedCornerShape(topEnd = 40.dp, bottomEnd = 40.dp),
