@@ -98,6 +98,8 @@ import dev.cluvex.strata.core.sound.UiSounds
 import dev.cluvex.strata.core.tools.FileSplitter
 import dev.cluvex.strata.core.tools.SplitMethod
 import dev.cluvex.strata.core.trash.RecycleBin
+import dev.cluvex.strata.core.props.DirectoryStats
+import dev.cluvex.strata.core.props.DirStats
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -120,6 +122,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+private const val FAST_DELETE_MIN_BYTES = 100L * 1024 * 1024
+private const val FAST_DELETE_MIN_CHILDREN = 1000
 
 class ExplorerViewModel(
     app: Application,
@@ -576,6 +581,18 @@ class ExplorerViewModel(
     }
 
     fun selectionOf(pane: Pane): List<FileItem> = selectedItems(pane)
+
+    suspend fun deleteNeedsFastMode(pane: Pane): Boolean {
+        val items = selectedItems(pane)
+        if (items.isEmpty()) return false
+        val ps = _state.value.pane(pane)
+        if (RemoteUri.isRemote(ps.path)) return false
+        val access = access(ps.path, write = false, viaRoot = ps.viaRoot)
+        val dirs = items.filter { it.isDirectory }
+        val stats = if (dirs.isEmpty()) DirStats() else DirectoryStats.compute(dirs.map { it.path }, access)
+        val bytes = stats.bytes + items.filterNot { it.isDirectory }.sumOf { it.size }
+        return bytes > FAST_DELETE_MIN_BYTES || (stats.files + stats.folders) > FAST_DELETE_MIN_CHILDREN
+    }
 
     fun setSort(order: SortOrder) = viewModelScope.launch { settingsRepo.setSortOrder(order) }
 

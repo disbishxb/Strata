@@ -884,14 +884,20 @@ fun ExplorerScreen(
             )
         }
         is Dialog.Transfer -> Unit
-        Dialog.Delete -> DeleteDialog(
-            count = ui.activePane.selected.size,
-            recycleByDefault = ui.settings.trashByDefault,
-            allowRecycle = remember(ui.active, ui.activePane.path, ui.activePane.viaRoot) { vm.canRecycle(ui.active) },
-            allowFast = !ui.isRemote(ui.active) && selection.size <= 500,
-            onConfirm = { toBin, fast -> vm.deleteSelection(ui.active, toBin, fast); dialog = Dialog.None },
-            onDismiss = { dialog = Dialog.None },
-        )
+        Dialog.Delete -> {
+            var fastEligible by remember { mutableStateOf(false) }
+            LaunchedEffect(ui.active, selection) {
+                fastEligible = vm.deleteNeedsFastMode(ui.active)
+            }
+            DeleteDialog(
+                count = ui.activePane.selected.size,
+                recycleByDefault = ui.settings.trashByDefault,
+                allowRecycle = remember(ui.active, ui.activePane.path, ui.activePane.viaRoot) { vm.canRecycle(ui.active) },
+                allowFast = fastEligible,
+                onConfirm = { toBin, fast -> vm.deleteSelection(ui.active, toBin, fast); dialog = Dialog.None },
+                onDismiss = { dialog = Dialog.None },
+            )
+        }
         Dialog.Sort -> {
             val folder = ui.activePane.path
             val pane = ui.active
