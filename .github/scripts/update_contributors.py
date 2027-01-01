@@ -3,10 +3,12 @@
 
 Run from the repository root before building. Set GITHUB_TOKEN to use the
 Actions token (or a personal token) so the API rate limit is not exhausted.
+
+Contribution counts are derived from the default-branch commit list because
+the contributors endpoint can report stale counts right after merges.
 """
 import json
 import os
-import shutil
 import sys
 import time
 import urllib.error
@@ -19,6 +21,7 @@ ASSET_DIR = Path("app/src/main/assets")
 JSON_PATH = ASSET_DIR / "github_contributors.json"
 AVATAR_DIR = ASSET_DIR / "github_contributors" / "avatars"
 MAX_CONTRIBUTORS = 100
+MAX_COMMIT_PAGES = 100
 
 
 def request(url, accept=None, token=None, binary=False):
@@ -54,6 +57,28 @@ def request(url, accept=None, token=None, binary=False):
     raise last_error
 
 
+def fetch_commit_counts(repo, token):
+    counts = {}
+    for page in range(1, MAX_COMMIT_PAGES + 1):
+        url = f"{API}/repos/{urllib.parse.quote(repo)}/commits?per_page=100&page={page}"
+        try:
+            data = json.loads(request(url, token=token))
+        except urllib.error.HTTPError as error:
+            if error.code == 409:
+                break
+            raise
+        if not isinstance(data, list) or not data:
+            break
+        for commit in data:
+            author = commit.get("author") or {}
+            login = author.get("login")
+            if login:
+                counts[login] = counts.get(login, 0) + 1
+        if len(data) < 100:
+            break
+    return counts
+
+
 def main():
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY") or "disbishxb/Strata"
@@ -73,8 +98,26 @@ def main():
         if len(data) < 100:
             break
         page += 1
-    contributors = [c for c in contributors[:MAX_CONTRIBUTORS] if c.get("type", "User") != "Bot" and not c.get("login", "").endswith("[bot]")]
-    if not contributors:
+    contributors = [c for c in contributors if c.get("type", "User") != "Bot" and not c.get("login", "").endswith("[bot]")]
+    try:
+        commit_counts = fetch_commit_counts(repo, token)
+    except Exception as error:
+        print(f"Could not count commits: {error}; using contributors API counts", file=sys.stderr)
+        commit_counts = {}
+
+    indexed = {}
+    for contributor in contributors:
+        login = (contributor.get("login") or "").strip()
+        if login:
+            indexed[login.lower()] = contributor
+    for login, count in commit_counts.items():
+        if login.endswith("[bot]"):
+            continue
+        key = login.lower()
+        if key not in indexed:
+            indexed[key] = {"login": login}
+        indexed[key]["contributions"] = count
+    if not indexed:
         print("No contributors returned; keeping existing assets", file=sys.stderr)
         return 0
 
@@ -83,7 +126,7 @@ def main():
         if old.is_file():
             old.unlink()
     roster = []
-    for contributor in sorted(contributors, key=lambda c: (-int(c.get("contributions", 0)), c.get("login", "").lower())):
+    for contributor in sorted(indexed.values(), key=lambda c: (-int(c.get("contributions", 0)), c.get("login", "").lower()))[:MAX_CONTRIBUTORS]:
         login = contributor.get("login")
         if not login:
             continue
