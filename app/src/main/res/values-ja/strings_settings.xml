@@ -370,6 +370,8 @@
     <string name="settings_components_footer">各コンポーネントはそれぞれのライセンスを保持します。</string>
     <string name="settings_contributors_title">貢献者</string>
     <string name="settings_contributors_hint">アバターをタップしてプロフィールを表示。</string>
+    <string name="settings_contributors_recenter">中央に戻す</string>
+    <string name="settings_contributors_fullscreen">全画面</string>
     <string name="settings_contributor_view">貢献者を表示</string>
     <string name="settings_contributor_profile">プロフィールを表示</string>
     <string name="settings_contributor_commits">%1$d 件の貢献</string>

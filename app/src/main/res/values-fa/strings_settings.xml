@@ -369,6 +369,8 @@
     <string name="settings_components_footer">هر جزء مجوز خودش را حفظ میکند.</string>
     <string name="settings_contributors_title">مشارکتکنندگان</string>
     <string name="settings_contributors_hint">برای دیدن پروفایل روی تصویر ضربه بزنید.</string>
+    <string name="settings_contributors_recenter">بازگشت به مرکز</string>
+    <string name="settings_contributors_fullscreen">تمام‌صفحه</string>
     <string name="settings_contributor_view">دیدن مشارکتکننده</string>
     <string name="settings_contributor_profile">دیدن پروفایل</string>
     <string name="settings_contributor_commits">%1$d مشارکت</string>

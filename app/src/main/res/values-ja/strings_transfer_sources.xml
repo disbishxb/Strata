@@ -1,0 +1,16 @@
+<resources>
+    <string name="transfer_internal">内蔵ファイル選択</string>
+    <string name="transfer_system">システムのファイル選択</string>
+    <string name="transfer_folder">フォルダ（ZIP）</string>
+    <string name="transfer_media">写真と動画</string>
+    <string name="transfer_audio">音声</string>
+    <string name="transfer_apps">インストール済みアプリ</string>
+    <string name="transfer_text">テキストまたはリンク（.txt）</string>
+    <string name="transfer_clip">クリップボード</string>
+    <string name="transfer_empty">共有できる内容がありません</string>
+    <string name="transfer_preparing">ファイルを準備中…</string>
+    <string name="transfer_failed">ファイルを準備できません。権限と空き容量を確認してください。</string>
+    <string name="transfer_limit">一度に選択できるのは 1000 件までです。</string>
+    <string name="transfer_no_apps">一致するアプリがありません</string>
+    <string name="transfer_history">最近の転送</string>
+</resources>

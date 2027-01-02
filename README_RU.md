@@ -1,12 +1,19 @@
-## [English](README.md) | [简体中文](README_CN.md) | **Русский** | [فارسی](README_FA.md) | [日本語](README_JA.md)
+<p align="right">
+  <sub>🌐 <a href="README.md">English</a> · <a href="README_CN.md">简体中文</a> · <b>Русский</b> · <a href="README_FA.md">فارسی</a> · <a href="README_JA.md">日本語</a></sub>
+</p>
+
 <p align="center">
   <img src=".github/assets/poster_RU.png" alt="Ярус — бесплатный файловый менеджер с открытым исходным кодом для Android" width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/disbishxb/Strata/actions/workflows/build.yml"><img src="https://github.com/disbishxb/Strata/actions/workflows/build.yml/badge.svg" alt="Сборка"></a>
+  <a href="https://github.com/disbishxb/Strata/releases"><img src="https://img.shields.io/github/v/release/disbishxb/Strata?color=0F3D2E&label=release" alt="Последний выпуск"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-0F3D2E" alt="Лицензия: AGPL-3.0"></a>
+  <a href="https://github.com/disbishxb/Strata"><img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0+"></a>
 </p>
+
+# Ярус Strata
 
 **Ярус** — бесплатный файловый менеджер для Android с открытым исходным кодом и инструментами для продвинутых пользователей: две панели, архивы, редактирование APK и DEX, редактор кода, сетевые хранилища и зашифрованный сейф. Без рекламы, без аккаунтов, без отслеживания.
 
@@ -17,11 +24,12 @@
 ## Возможности
 
 - **Файлы**: две панели рядом, сортировка по панелям, сведения о расположении файлов из других приложений и действие выхода, перетаскивание файлов в папки, доступ через root и Shizuku, корзина, поиск по имени (простой, glob или regex) или содержимому, пакетное переименование, закладки, разрешения, символические ссылки, разделение и объединение, контрольные суммы, шифрование файлов
+- **Передача файлов**: отправляйте содержимое напрямую устройствам Strata поблизости в той же сети Wi-Fi — автоматическое обнаружение или ручной ввод частного IP-адреса; выбирайте файлы встроенным или системным выбором, а также фото, видео и аудио, установленные приложения, текст или содержимое буфера обмена и папки в виде пакета; принимайте или отклоняйте входящие передачи и следите за прогрессом; задавайте имя устройства, восстанавливайте папку приёма по умолчанию и продолжайте передачу в фоне через уведомление, боковую панель задач и плавающее окно
 - **Архивы**: открытие и распаковка ZIP, 7z, RAR, TAR, GZ, XZ, ZST, LZ4 и других; создание архивов ZIP, 7z и TAR (без сжатия, GZ, BZ2, XZ или ZST), пароли для ZIP и 7z; правка файлов внутри ZIP без распаковки
 - **Инструменты APK**: сведения о приложении, установка split APK, подпись (v1–v3) сохранёнными или импортированными ключами, клонирование с новым именем и значком, редактирование DEX и smali, декомпиляция Java, редактирование манифеста и ресурсов
 - **Приложения**: установленные приложения — принудительная остановка, отключение, скрытие и приостановка через root, Shizuku или Dhizuku (в пределах возможностей устройства)
 - **Редакторы и просмотрщики**: редактор кода с подсветкой синтаксиса, hex-редактор, PDF-читалка, просмотрщик изображений, музыкальный и видеоплеер, просмотрщик шрифтов, предпросмотр Markdown, редактор 9-patch, выбор цвета, сравнение файлов
-- **Сеть**: FTP, SFTP, SMB и WebDAV прямо в панелях, а также доступ по Wi-Fi через FTP-сервер или файловый менеджер в браузере
+- **Сеть**: FTP, SFTP, SMB и WebDAV прямо в панелях, доступ по Wi-Fi через FTP-сервер или файловый менеджер в браузере, а также прямая передача содержимого между устройствами Strata
 - **Запуск кода**: запуск и сборка кода на многих языках через Termux
 - **Приватность**: зашифрованный сейф, открываемый паролем или отпечатком пальца, блокировка приложения, защищённый экран; файлы не покидают телефон, если вы сами их не отправите
 - **Языки**: английский, персидский (полная поддержка RTL), русский, китайский (упрощённый) и японский
@@ -40,6 +48,8 @@ Android 7.0 (API 24) или новее; arm64-v8a, armeabi-v7a или x86_64. Г
 
 - [Расширения типов файлов (`.stgx`)](docs/stgx/stgx.md)
 - [Плагины (`.strp`)](docs/plugin/plugin.md)
+- [Примечания к выпускам](docs/release-notes/)
+- Архитектура и маршрутизация: [English](docs/routing/en/00-overview.md) · [简体中文](docs/routing/zh-rCN/00-overview.md)
 
 ## Сборка
 
@@ -76,11 +86,12 @@ native/build.sh
 - **Редакторы и инструменты APK/DEX** — sora-editor и language-textmate; Oniguruma; jadx; smali и baksmali; dex2jar; D8 (проект R8) с входящими ASM, Guava, fastutil и kotlinx-metadata; apksig; ARSCLib.
 - **Архивы, шифрование и форматы файлов** — Bouncy Castle; Apache Commons Compress и Commons Net; XZ for Java; zstd-jni; zip4j; UnRAR; dshz-archive (контейнер DSHZ и его восстановление); [gshz-java](https://github.com/disbishxb/gshz-java) и [gshz-archive](https://github.com/disbishxb/gshz-archive) (индексированный формат GSHZ и его библиотека Java).
 - **Сеть** — sshj; smbj; smbj-rpc (dcerpc); OkHttp и okhttp-digest; dnsjava; Apache FtpServer и MINA; Ktor.
+- **Передача файлов** — [LocalSend](https://localsend.org/) (Apache-2.0), вдохновивший передачу файлов между устройствами поблизости.
 - **Интеграция с Android и медиа** — libsu; Shizuku; Dhizuku; Multiplatform Markdown Renderer; PDFium (сборка pdfium-binaries); звуки интерфейса и иллюстрации (ElevenLabs).
 
 Каждый компонент сохраняет свою лицензию; полный список и лицензии показаны в приложении.
 
-Особая благодарность [MT Manager](https://mt2.cn/) за вдохновение для многих продвинутых сценариев Яруса, проекту [Strata](https://github.com/CluvexStudio/Strata) и его участникам, а также всем, кто сообщает об ошибках, помогает с переводом или развивает этот форк.
+Особая благодарность [LocalSend](https://localsend.org/) за вдохновение для передачи файлов, [BiliPai](https://github.com/jay3-yy/BiliPai) за вдохновение для раздела участников, [MT Manager](https://mt2.cn/) за вдохновение для многих продвинутых сценариев Яруса, проекту [Strata](https://github.com/CluvexStudio/Strata) и его участникам, а также всем, кто сообщает об ошибках, помогает с переводом или развивает этот форк.
 
 ## Лицензия
 

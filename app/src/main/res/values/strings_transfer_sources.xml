@@ -1,0 +1,16 @@
+<resources>
+    <string name="transfer_internal">Built-in picker</string>
+    <string name="transfer_system">System picker</string>
+    <string name="transfer_folder">Folder (ZIP)</string>
+    <string name="transfer_media">Photos and videos</string>
+    <string name="transfer_audio">Audio</string>
+    <string name="transfer_apps">Installed apps</string>
+    <string name="transfer_text">Text or link (.txt)</string>
+    <string name="transfer_clip">Clipboard</string>
+    <string name="transfer_empty">Nothing to share on the clipboard</string>
+    <string name="transfer_preparing">Preparing files…</string>
+    <string name="transfer_failed">Could not prepare files. Check access and available space.</string>
+    <string name="transfer_limit">Select up to 1,000 files.</string>
+    <string name="transfer_no_apps">No matching apps</string>
+    <string name="transfer_history">Recent transfers</string>
+</resources>

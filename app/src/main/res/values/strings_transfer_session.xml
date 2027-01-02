@@ -1,0 +1,8 @@
+<resources>
+    <string name="qt_device">Device name</string>
+    <string name="qt_reset">Restore default</string>
+    <string name="qt_float">Floating window</string>
+    <string name="qt_permission">Allow display over other apps to use the floating window.</string>
+    <string name="qt_failed">Could not open the floating window</string>
+    <string name="qt_reopen">Return to transfer</string>
+</resources>

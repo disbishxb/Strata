@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Wifi
@@ -81,7 +82,12 @@ private fun randomPassword(length: Int = 8): String {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ShareScreen(currentFolder: String, onBack: () -> Unit, privileged: Boolean = false) {
+fun ShareScreen(
+    currentFolder: String,
+    onBack: () -> Unit,
+    privileged: Boolean = false,
+    onOpenQuickTransfer: () -> Unit = {},
+) {
     val context = LocalContext.current
     val status by ShareService.state.collectAsStateWithLifecycle()
     var ip by remember { mutableStateOf(LanAddress.current(context)) }
@@ -122,6 +128,18 @@ fun ShareScreen(currentFolder: String, onBack: () -> Unit, privileged: Boolean =
             }
             status.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("share-error")) }
 
+            ShareCard(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.quick_transfer_title), "share-quick-transfer") {
+                Text(
+                    stringResource(R.string.quick_transfer_entry_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = onOpenQuickTransfer,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.testTag("open-quick-transfer"),
+                ) { Text(stringResource(R.string.quick_transfer_open)) }
+            }
             WebCard(status.web, currentFolder, privileged, enabled = ip != null, onStart = ::start, onStop = { ShareService.stopWeb(context) })
             FtpCard(status.ftp, currentFolder, privileged, enabled = ip != null, onStart = ::start, onStop = { ShareService.stopFtp(context) })
 

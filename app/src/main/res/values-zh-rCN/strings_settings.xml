@@ -369,6 +369,8 @@
     <string name="settings_components_footer">每个组件均保留其各自的许可证。</string>
     <string name="settings_contributors_title">贡献者</string>
     <string name="settings_contributors_hint">点按头像查看其主页。</string>
+    <string name="settings_contributors_recenter">回到中心</string>
+    <string name="settings_contributors_fullscreen">全屏</string>
     <string name="settings_contributor_view">查看贡献者</string>
     <string name="settings_contributor_profile">查看主页</string>
     <string name="settings_contributor_commits">%1$d 次贡献</string>

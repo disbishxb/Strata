@@ -1,0 +1,8 @@
+<resources>
+    <string name="qt_device">نام دستگاه</string>
+    <string name="qt_reset">بازگشت به پیش‌فرض</string>
+    <string name="qt_float">پنجره شناور</string>
+    <string name="qt_permission">نمایش روی برنامه‌های دیگر را مجاز کنید.</string>
+    <string name="qt_failed">باز کردن پنجره شناور ممکن نیست</string>
+    <string name="qt_reopen">بازگشت به انتقال</string>
+</resources>

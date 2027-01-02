@@ -1,0 +1,8 @@
+<resources>
+    <string name="qt_device">Имя устройства</string>
+    <string name="qt_reset">По умолчанию</string>
+    <string name="qt_float">Плавающее окно</string>
+    <string name="qt_permission">Разрешите отображение поверх других приложений.</string>
+    <string name="qt_failed">Не удалось открыть окно</string>
+    <string name="qt_reopen">Вернуться к передаче</string>
+</resources>

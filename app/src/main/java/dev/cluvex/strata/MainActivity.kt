@@ -139,6 +139,7 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        dev.cluvex.strata.feature.share.TransferSession.open(intent)
         DeviceAuth.attach(this)
         Formatters.locale = resources.configuration.primaryLocale()
 
@@ -206,6 +207,7 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        dev.cluvex.strata.feature.share.TransferSession.open(intent)
         resolveIncoming(intent)?.let { incomingRequest.value = it }
         intent.getStringExtra(dev.cluvex.strata.core.util.Shortcuts.EXTRA_SHORTCUT_PATH)?.let { shortcutTarget.value = it }
         shortcutAction.value = intent.getStringExtra(dev.cluvex.strata.core.util.Shortcuts.EXTRA_SHORTCUT_ACTION)

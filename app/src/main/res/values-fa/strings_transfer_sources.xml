@@ -1,0 +1,16 @@
+<resources>
+    <string name="transfer_internal">انتخابگر داخلی فایل</string>
+    <string name="transfer_system">انتخابگر فایل سیستم</string>
+    <string name="transfer_folder">پوشه (ZIP)</string>
+    <string name="transfer_media">عکس و ویدیو</string>
+    <string name="transfer_audio">صدا</string>
+    <string name="transfer_apps">برنامه‌های نصب‌شده</string>
+    <string name="transfer_text">متن یا پیوند (.txt)</string>
+    <string name="transfer_clip">کلیپ‌بورد</string>
+    <string name="transfer_empty">محتوایی برای اشتراک‌گذاری در کلیپ‌بورد نیست</string>
+    <string name="transfer_preparing">در حال آماده‌سازی فایل‌ها…</string>
+    <string name="transfer_failed">فایل‌ها آماده نشدند. دسترسی و فضای خالی را بررسی کنید.</string>
+    <string name="transfer_limit">حداکثر ۱۰۰۰ فایل انتخاب کنید.</string>
+    <string name="transfer_no_apps">برنامه‌ای یافت نشد</string>
+    <string name="transfer_history">انتقال‌های اخیر</string>
+</resources>

@@ -1,12 +1,19 @@
-## [English](README.md) | **简体中文** | [Русский](README_RU.md) | [فارسی](README_FA.md) | [日本語](README_JA.md)
+<p align="right">
+  <sub>🌐 <a href="README.md">English</a> · <b>简体中文</b> · <a href="README_RU.md">Русский</a> · <a href="README_FA.md">فارسی</a> · <a href="README_JA.md">日本語</a></sub>
+</p>
+
 <p align="center">
   <img src=".github/assets/poster_zh-rCN.png" alt="层韵，免费的 Android 开源文件管理器" width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/disbishxb/Strata/actions/workflows/build.yml"><img src="https://github.com/disbishxb/Strata/actions/workflows/build.yml/badge.svg" alt="构建"></a>
+  <a href="https://github.com/disbishxb/Strata/releases"><img src="https://img.shields.io/github/v/release/disbishxb/Strata?color=0F3D2E&label=release" alt="最新版本"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-0F3D2E" alt="许可证：AGPL-3.0"></a>
+  <a href="https://github.com/disbishxb/Strata"><img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0+"></a>
 </p>
+
+# 层韵 Strata
 
 **层韵** 是一款免费的 Android 开源文件管理器，为高级用户提供所需工具：双窗格、压缩包、APK 与 DEX 编辑、代码编辑器、网络存储以及加密保险箱。无广告、无账号、无追踪。
 
@@ -17,11 +24,12 @@
 ## 功能
 
 - **文件**：并排双窗格、窗格独立排序、外来文件位置详情与退出操作、把文件拖放到文件夹、Root 与 Shizuku 访问、回收站、按名称（普通、Glob 或正则）或内容搜索、批量重命名、书签、权限、软链接、拆分与合并、校验值、文件加密
+- **文件快传**：与同一 Wi-Fi 下的 Strata 设备直接互传内容 — 自动发现附近设备或输入私有 IP 地址；可用内置或系统选择器选文件，也支持图片、视频、音频、已安装应用、文本/剪贴板以及打包的文件夹；接收前确认并实时查看进度；可自定义设备名、恢复默认接收目录，并通过通知、任务侧边栏与悬浮小窗在后台继续传输
 - **压缩包**：打开并解压 ZIP、7z、RAR、TAR、GZ、XZ、ZST、LZ4 等格式；创建 ZIP、7z 和 TAR（无压缩、GZ、BZ2、XZ 或 ZST）压缩包，ZIP 与 7z 支持密码；无需解压即可编辑 ZIP 内的文件
 - **APK 工具**：应用详情、拆分 APK 安装、使用已保存或导入的密钥签名（v1–v3）、以新名称和图标克隆、DEX 与 smali 编辑、Java 反编译、Manifest 与资源编辑
 - **应用**：已安装应用列表，可通过 Root、Shizuku 或 Dhizuku 强制停止、停用、隐藏和挂起（取决于手机支持的能力）
 - **编辑器与查看器**：带语法高亮的代码编辑器、十六进制编辑器、PDF 阅读器、图片查看器、音乐与视频播放器、字体查看器、Markdown 预览、9-patch 编辑器、颜色选择器、文件对比
-- **网络**：在窗格中直接使用 FTP、SFTP、SMB 和 WebDAV，还可通过 FTP 服务器或浏览器中的文件管理器进行 Wi-Fi 共享
+- **网络**：在窗格中直接使用 FTP、SFTP、SMB 和 WebDAV，还可通过 FTP 服务器或浏览器中的文件管理器进行 Wi-Fi 共享，以及 Strata 设备间的内容快传
 - **代码运行器**：通过 Termux 运行并构建多种语言的代码
 - **隐私**：用密码或指纹打开的加密保险箱、应用锁、安全屏幕；除非你主动发送，文件不会离开你的手机
 - **语言**：英语、波斯语（完全从右到左）、俄语、中文（简体）和日语
@@ -40,6 +48,8 @@ Android 7.0（API 24）或更高版本，支持 arm64-v8a、armeabi-v7a 和 x86_
 
 - [文件类型扩展（`.stgx`）](docs/stgx/stgx_rCN.md)
 - [插件（`.strp`）](docs/plugin/plugin_rCN.md)
+- [发行说明](docs/release-notes/)
+- 架构与路由文档：[English](docs/routing/en/00-overview.md) · [简体中文](docs/routing/zh-rCN/00-overview.md)
 
 ## 构建
 
@@ -76,11 +86,12 @@ native/build.sh
 - **编辑器与 APK/DEX 工具** — sora-editor 与 language-textmate；Oniguruma；jadx；smali 与 baksmali；dex2jar；D8（R8 项目）及其内置的 ASM、Guava、fastutil、kotlinx-metadata；apksig；ARSCLib。
 - **归档、加密与文件格式** — Bouncy Castle；Apache Commons Compress 与 Commons Net；XZ for Java；zstd-jni；zip4j；UnRAR；dshz-archive（DSHZ 容器及其恢复支持）；[gshz-java](https://github.com/disbishxb/gshz-java) 与 [gshz-archive](https://github.com/disbishxb/gshz-archive)（GSHZ 索引归档格式及其 Java 读写库）。
 - **网络** — sshj；smbj；smbj-rpc（dcerpc）；OkHttp 与 okhttp-digest；dnsjava；Apache FtpServer 与 MINA；Ktor。
+- **文件快传** — [LocalSend](https://localsend.org/)（Apache-2.0），快传体验的灵感来源。
 - **Android 集成与媒体** — libsu；Shizuku；Dhizuku；Multiplatform Markdown Renderer；PDFium（pdfium-binaries 构建）；界面音效与插画（ElevenLabs）。
 
 各组件保留自己的许可证，完整清单与许可证见应用内说明。
 
-特别感谢 [MT Manager](https://mt2.cn/) 为层韵的许多高级工作流带来灵感，感谢上游 [Strata](https://github.com/CluvexStudio/Strata) 项目及其贡献者，也感谢每一位为这个分支提交问题、参与翻译或贡献代码的人。
+特别感谢 [LocalSend](https://localsend.org/) 为文件快传带来灵感，感谢 [BiliPai](https://github.com/jay3-yy/BiliPai) 为贡献者版块带来灵感，感谢 [MT Manager](https://mt2.cn/) 为层韵的许多高级工作流带来灵感，感谢上游 [Strata](https://github.com/CluvexStudio/Strata) 项目及其贡献者，也感谢每一位为这个分支提交问题、参与翻译或贡献代码的人。
 
 ## 许可证
 

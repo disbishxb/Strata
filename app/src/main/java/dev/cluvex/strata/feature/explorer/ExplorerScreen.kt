@@ -48,7 +48,6 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.AlertDialog
@@ -486,7 +485,6 @@ fun ExplorerScreen(
                             DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.editor_title)) },
-                                    leadingIcon = { Icon(Icons.Rounded.EditNote, contentDescription = null) },
                                     onClick = { overflow = false; onOpenEditor() },
                                 )
                                 DropdownMenuItem(
@@ -1333,9 +1331,19 @@ fun ExplorerScreen(
                                             )
                                         }
                                         Row(Modifier.padding(top = 8.dp)) {
+                                            val quick = dev.cluvex.strata.feature.share.TransferSession.current?.owns(task.id) == true
+                                            if (quick) {
+                                                dev.cluvex.strata.feature.share.TransferWindowButton { taskPanelOpen = false }
+                                                IconButton(
+                                                    enabled = task.cancellable,
+                                                    onClick = { dev.cluvex.strata.core.task.TaskBoard.cancel(task.id) },
+                                                ) { Icon(Icons.Rounded.Close, stringResource(R.string.quick_transfer_cancel)) }
+                                            }
                                             TextButton(onClick = {
                                                 taskPanelOpen = false
-                                                if (ui.tasks.any { it.id == task.id }) vm.showTask(task.id) else dev.cluvex.strata.core.task.TaskBoard.show(task.id)
+                                                if (quick) dev.cluvex.strata.feature.share.TransferSession.navigation.trySend(true)
+                                                else if (ui.tasks.any { it.id == task.id }) vm.showTask(task.id)
+                                                else dev.cluvex.strata.core.task.TaskBoard.show(task.id)
                                             }) { Text(stringResource(R.string.explorer_task_show)) }
                                         }
                                     }

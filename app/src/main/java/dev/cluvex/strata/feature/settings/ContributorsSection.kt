@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -101,6 +104,7 @@ fun ContributorsSection(modifier: Modifier = Modifier) {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun ContributorDetailsDialog(profile: AuthorProfile, onDismiss: () -> Unit) {
     val context = LocalContext.current
     ExpressiveDialog(
@@ -116,23 +120,32 @@ private fun ContributorDetailsDialog(profile: AuthorProfile, onDismiss: () -> Un
                 if (profile.name != profile.login) {
                     Text(
                         "@${profile.login}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                Text(
-                    stringResource(R.string.settings_contributor_commits, profile.contributions),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Text(
+                        stringResource(R.string.settings_contributor_commits, profile.contributions),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(profile.profileUrl))) }
-                onDismiss()
-            }) { Text(stringResource(R.string.settings_contributor_profile)) }
+            Button(
+                onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(profile.profileUrl))) }
+                    onDismiss()
+                },
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(R.string.settings_contributor_profile)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="qt_device">端末名</string>
+    <string name="qt_reset">初期設定に戻す</string>
+    <string name="qt_float">フローティングウィンドウ</string>
+    <string name="qt_permission">他のアプリの上に表示する権限を許可してください。</string>
+    <string name="qt_failed">小窓を開けませんでした</string>
+    <string name="qt_reopen">転送に戻る</string>
+</resources>

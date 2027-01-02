@@ -1,0 +1,16 @@
+<resources>
+    <string name="transfer_internal">Встроенный выбор файлов</string>
+    <string name="transfer_system">Системный выбор файлов</string>
+    <string name="transfer_folder">Папка (ZIP)</string>
+    <string name="transfer_media">Фото и видео</string>
+    <string name="transfer_audio">Аудио</string>
+    <string name="transfer_apps">Установленные приложения</string>
+    <string name="transfer_text">Текст или ссылка (.txt)</string>
+    <string name="transfer_clip">Буфер обмена</string>
+    <string name="transfer_empty">В буфере обмена нет данных для отправки</string>
+    <string name="transfer_preparing">Подготовка файлов…</string>
+    <string name="transfer_failed">Не удалось подготовить файлы. Проверьте разрешения и свободное место.</string>
+    <string name="transfer_limit">Можно выбрать до 1000 файлов.</string>
+    <string name="transfer_no_apps">Приложения не найдены</string>
+    <string name="transfer_history">Последние передачи</string>
+</resources>

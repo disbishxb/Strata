@@ -1,0 +1,8 @@
+<resources>
+    <string name="qt_device">设备名称</string>
+    <string name="qt_reset">恢复默认</string>
+    <string name="qt_float">小窗</string>
+    <string name="qt_permission">请允许在其他应用上层显示以使用小窗。</string>
+    <string name="qt_failed">无法打开小窗</string>
+    <string name="qt_reopen">返回快传</string>
+</resources>

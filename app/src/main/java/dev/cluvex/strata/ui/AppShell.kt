@@ -161,6 +161,7 @@ import dev.cluvex.strata.feature.shortcuts.ShortcutsScreen
 import dev.cluvex.strata.feature.settings.SettingsScreen
 import dev.cluvex.strata.feature.settings.ToolbarTab
 import dev.cluvex.strata.feature.share.ShareScreen
+import dev.cluvex.strata.feature.share.QuickTransferScreen
 import dev.cluvex.strata.feature.termux.CommandRunnerScreen
 import dev.cluvex.strata.feature.update.UpdateDialog
 import dev.cluvex.strata.feature.update.UpdateViewModel
@@ -234,6 +235,7 @@ sealed interface Route {
     data object Fonts : Route
     data object Shortcuts : Route
     data object Share : Route
+    data class QuickTransfer(val folder: String? = null) : Route
     data object CommandRunner : Route
     data object DrawerBox : Route
     data class Dex(val path: String, val originalPath: String? = null) : Route
@@ -306,6 +308,13 @@ fun AppShell(
     var explorerSidePanel by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val stack = remember { RouteStack(app) }
+    LaunchedEffect(stack) {
+        for (showTransfer in dev.cluvex.strata.feature.share.TransferSession.navigation) {
+            if (drawerState.isOpen) drawerState.close()
+            if (!showTransfer) stack.clear()
+            else if (stack.route !is Route.QuickTransfer) stack.push(Route.QuickTransfer())
+        }
+    }
     val route = stack.route
     var visitedOtherRoute by remember { mutableStateOf(false) }
     var openDialog by remember { mutableStateOf<OpenDialog?>(null) }
@@ -1298,6 +1307,17 @@ private fun Screen(
             currentFolder = vm.state.value.let { it.pane(it.active).path }.takeUnless { RemoteUri.isRemote(it) }
                 ?: android.os.Environment.getExternalStorageDirectory().path,
             privileged = settings.rootAccess || settings.shizukuAccess || RootManager.isGranted || ShizukuManager.isReady,
+            onBack = actions.pop,
+            onOpenQuickTransfer = {
+                actions.push(
+                    Route.QuickTransfer(
+                        vm.state.value.let { it.pane(it.active).path }.takeUnless { RemoteUri.isRemote(it) },
+                    ),
+                )
+            },
+        )
+        is Route.QuickTransfer -> QuickTransferScreen(
+            currentFolder = r.folder,
             onBack = actions.pop,
         )
         Route.SigningKeys -> SigningKeysScreen(

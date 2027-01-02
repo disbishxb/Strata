@@ -369,6 +369,8 @@
     <string name="settings_components_footer">Каждый компонент сохраняет свою лицензию.</string>
     <string name="settings_contributors_title">Участники</string>
     <string name="settings_contributors_hint">Нажмите на аватар, чтобы открыть профиль.</string>
+    <string name="settings_contributors_recenter">Вернуть в центр</string>
+    <string name="settings_contributors_fullscreen">Во весь экран</string>
     <string name="settings_contributor_view">Открыть участника</string>
     <string name="settings_contributor_profile">Открыть профиль</string>
     <string name="settings_contributor_commits">Вклад: %1$d</string>

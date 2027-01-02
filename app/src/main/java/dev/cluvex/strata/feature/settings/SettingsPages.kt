@@ -1051,6 +1051,7 @@ private fun components(): List<Pair<String, String>> = listOf(
     "dnsjava" to "BSD-3-Clause",
     tr(R.string.settings_credit_ftpserver) to "Apache-2.0",
     "Ktor" to "Apache-2.0",
+    "LocalSend" to "Apache-2.0",
     "libsu" to "Apache-2.0",
     "Shizuku API" to "MIT",
     "Dhizuku API" to "MIT",
